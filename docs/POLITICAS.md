@@ -41,6 +41,8 @@ Estado: no verificados. Bloqueos preventivos:
 | DND reversible con permiso usuario | Permitido con revisión |
 | Shizuku acciones cerradas | APK directo; revisar antes de Play |
 | Overlay FPS | Bloqueado hasta revisión |
+| Resolución menor manteniendo proporción | Experimental con rollback |
+| Resolución estirada para ventaja en Free Fire | Bloqueada |
 | Retícula | Bloqueada |
 | Sensibilidad | Bloqueada hasta revisión |
 | Root/exploits | Descartado |
