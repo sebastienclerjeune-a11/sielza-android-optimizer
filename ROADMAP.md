@@ -50,8 +50,9 @@
 - [x] Revisión real de HUD con Antigravity CLI y compactación a tarjeta `HudMetricsPanel` (Tanda 12).
 - [x] Revisión de código real con GitHub Copilot CLI y aclaraciones de estado (Tanda 13).
 - [x] Primera prueba real en dispositivo físico: I16 Pro Max, Android 12 (Tanda 14; 1/3 del gate G2).
-- [ ] Extender el movimiento reducido al resto de animaciones.
-- [ ] Mockup antes del rediseño completo.
+- [x] Extender el movimiento reducido al fondo HUD y al anillo principal (Tanda 16).
+- [x] Rediseño completo: navegación por pestañas, anillo grande y tarjetas (Tanda 16).
+- [ ] Mockup por IA de imágenes (bloqueado: el generador devuelve “Invalid credential”).
 - [ ] Música opcional de menú (licencia documentada).
 
 ### 1.4 Monitor y rollback
@@ -105,3 +106,5 @@ Tanda 13: Copilot CLI quedó autenticado con `copilot login --device-code` y rev
 Tanda 14: primera prueba en teléfono real (I16 Pro Max, Android 12, 3.845 MB RAM). El HUD coincidió con las métricas del sistema, la medición antes/después funcionó y no hubo crashes. Se corrigió el texto térmico (“Sin estrés” en vez de “0,0 nivel”). Gate G2 sigue en 1 de 3 dispositivos; sin Free Fire ni Shizuku en este equipo, no se habilitan acciones reales.
 
 Tanda 15: prueba extra en BlueStacks MSI (Android 9, Free Fire instalado). Se validaron perfiles y registro, y se corrigió un bug real: marcar restauración duplicaba el historial. Ahora `RollbackCodec` + `RollbackHistory.upsert` actualizan por id. El emulador no cuenta para el gate G2.
+
+Tanda 16: rediseño completo del HUD tras el feedback del usuario (“se ve como una mierda”). La pantalla dejó de ser un volcado de depuración y pasó a una app con navegación por pestañas (Inicio · Monitor · Juegos · Historial), fondo HUD, anillo grande de RAM, tarjetas y botones con gradiente, inspirada en el género GG Space / Game Turbo pero sin copiar nombre, iconos ni funciones de riesgo. Probado en el teléfono I16 Pro Max: las 4 pestañas abren, la medición antes/después sigue funcionando y no hay crashes. El generador de imágenes falló por credencial inválida, así que se implementó directo sin maqueta.

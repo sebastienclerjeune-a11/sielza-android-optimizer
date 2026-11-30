@@ -87,3 +87,18 @@ Objetivo: que Sielza se vea futurista y cuidado sin sacrificar rendimiento en ga
 - Definir si la música será solo menú o también perfil.
 - Crear mockup antes de tocar la UI real.
 - Probar animaciones en un dispositivo de 4 GB o menos.
+
+## Estado de implementación (Tanda 16)
+
+La UI descrita aquí ya está implementada en Compose:
+
+- Fondo HUD con gradiente y rejilla (`HudBackground`).
+- Paleta cyan/violeta sobre fondo oscuro (`Theme.kt`).
+- Navegación por pestañas: Inicio · Monitor · Juegos · Historial.
+- Anillo grande de RAM y tarjetas de métricas.
+- Tarjetas de acción, chips de estado e historial.
+- Movimiento reducido aplicado al fondo y al anillo.
+
+Referencias visuales del usuario: Game Turbo, un booster con modo “SPACE” y GG Space. Se copia el **género visual**, nunca nombre, iconos ni funciones de ventaja competitiva.
+
+Pendiente real: maqueta por IA de imágenes (el generador falló con “Invalid credential”) y una nueva revisión con el usuario sobre el APK instalado.

@@ -266,3 +266,46 @@ APK debug compilado después de la detección. Pendiente: prueba en dispositivo 
 **Pendiente:**
 - Repetir la prueba en teléfonos físicos.
 - Implementar la restauración real cuando exista algo que restaurar.
+
+## Tanda 16 - Rediseño completo del HUD (OpenCode)
+
+**Estado:** implementado y probado en el teléfono real. Emulador con captura parcial.
+
+**Origen:** el usuario probó la app y dijo que “se ve como una mierda”. Tenía razón: `MainActivity.kt` era una `Column` con scroll de `InfoRow` (marca, device, producto…), es decir, una pantalla de depuración, no una app de producto. La documentación de `DISENO_UI.md` prometía un HUD futurista que nunca se había implementado.
+
+**Referencias del usuario:**
+- Game Turbo (lanzador/booster con Shizuku).
+- Booster con modo “SPACE”.
+- GG Space (optimizador para Blood Strike).
+- Video de 15 apps Shizuku (sin diseño único; descartado como referencia visual).
+
+Del género se copió **solo el lenguaje visual** (oscuro, neón, anillo, tarjetas, tabs). No se copiaron nombre, iconos ni funciones de riesgo (crosshair, macros, keymap, “FPS garantizado”).
+
+**Cambios:**
+- `ui/theme/Theme.kt`: tokens públicos (`SielzaBg`, `SielzaSurface`, `SielzaPrimary`, etc.).
+- `ui/components/HudComponents.kt` (nuevo): `HudBackground`, `HudCard`, `GradientButton`, `OutlineHudButton`, `SectionHeader`, `HeroRing`, `MiniMetric`, `SummaryTile`, `HudInfoLine`, `HudBottomBar` y `TabIcon` dibujado con Canvas (sin dependencias extra).
+- `MainActivity.kt`: reescrito con navegación por pestañas **Inicio · Monitor · Juegos · Historial**.
+  - Inicio: tarjeta de dispositivo, anillo grande de RAM, batería/temperatura/RAM libre, acciones y tarjetas-resumen.
+  - Monitor: métricas completas, medición y capacidades/plan.
+  - Juegos: guía manual + tarjetas de perfil.
+  - Historial: tarjetas de registro y restauración.
+- `enableEdgeToEdge()` + `systemBarsPadding()` para barras del sistema.
+- El movimiento reducido aplica al fondo (brillos) y al anillo, no solo a los gauges pequeños.
+
+**Verificado en el teléfono I16 Pro Max (Android 12):**
+- Las 4 pestañas abren y muestran el contenido correcto (texto leído por `uiautomator`).
+- Anillo al 59 % de RAM libre, coherente con el sistema.
+- Mediciones: “Iniciar medición → Cerrar medición” y comparativa “sin cambio detectable”.
+- Sin `FATAL EXCEPTION` ni ANR.
+
+**Verificado en BlueStacks (Android 9):**
+- Instala y arranca; captura de pantalla correcta.
+- `uiautomator dump` se cae (“error: closed”) en ese emulador, así que la pestaña Juegos no se pudo verificar por texto allí; sí en el teléfono.
+
+**Bloqueo:**
+- El generador de imágenes del entorno devuelve **“Invalid credential”**, así que no hubo maqueta previa. Se implementó directo.
+
+**Limitaciones:**
+- La UI sigue mostrando datos reales pero **no aplica** cambios al sistema.
+- No se probó con Free Fire en teléfono físico (sí en emulador, tanda 15).
+- Gate G2 sigue en 1 de 3 teléfonos físicos.
