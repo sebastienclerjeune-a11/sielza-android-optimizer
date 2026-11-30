@@ -9,9 +9,9 @@ Regla: una IA trabaja una tanda. Termina, deja resumen, y luego se integra.
 
 ## Tanda 1 - Revisión de arquitectura (Claude)
 
-**Estado:** pendiente de revisión real.  
-Claude no tuvo acceso a archivos locales. Se creó `docs/revisiones/CLAUDE_TANDA1_PROMPT_PARA_REVISAR.md` para pegar contenido manualmente.  
-**Archivos permitidos:** solo lectura; entrega en `docs/revisiones/CLAUDE_TANDA1.md`.
+**Estado:** propuesta entregada e integrada; pendiente de aprobación del usuario.  
+Claude no tuvo acceso directo al filesystem; revisó el contenido pegado y entregó `CLAUDE_TANDA1.md`, guardado en `docs/revisiones/CLAUDE_TANDA1.md`.  
+**Resultado clave:** rollback debe ir antes de acciones reales; perfiles requieren catálogo de acciones; Shizuku opcional; FPS de otra app y refresh rate experimentales; privacidad local y sin INTERNET recomendadas.
 
 ## Tanda 2 - Esqueleto Android (Codex) ✅
 

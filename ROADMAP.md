@@ -70,4 +70,8 @@
 
 ## Estado actual
 
-Fase 0 completada. Siguiente: crear esqueleto Android real desde Android Studio/VS Code.
+Fase 0 completada. Android base, detección, catálogo de perfiles e historial local implementados y compilados.
+
+Claude Tanda 1 fue integrada en `docs/revisiones/CLAUDE_TANDA1.md`. Antes de acciones reales que cambien el dispositivo, aplicar los gates de Claude: aprobación de decisiones, prueba en dispositivo real, catálogo de acciones y documentos de privacidad/políticas.
+
+Siguiente fase recomendada: dominio/capacidades + monitor de salud + rollback robusto antes de Shizuku o perfiles reales.
