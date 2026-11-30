@@ -42,11 +42,11 @@
 - [x] Registro de cambios aplicados (base: historial local; aún sin cambios reales del sistema).
 
 ### 1.4 Monitor y rollback
-- [ ] FPS/frame time en juego o overlay seguro.
-- [x] RAM usada.
-- [ ] Temperatura.
-- [ ] Batería.
-- [ ] Comparativa antes/después.
+- [x] RAM usada (monitor nivel 1).
+- [x] Temperatura de batería y estado térmico cuando la API los expone.
+- [x] Batería (nivel y estado de carga).
+- [x] Comparativa antes/después con tolerancias (nivel 1).
+- [ ] FPS/frame time en juego o overlay seguro (experimental, requiere spike).
 - [x] Botón Restaurar (base: marca último cambio como pendiente; restauración real pendiente).
 
 ### 1.5 Shizuku
@@ -81,4 +81,4 @@ Fase 0 completada. Android base, detección, catálogo de perfiles e historial l
 
 Claude Tanda 1 fue integrada en `docs/revisiones/CLAUDE_TANDA1.md`. Antes de acciones reales que cambien el dispositivo, aplicar los gates de Claude: aprobación de decisiones, prueba en dispositivo real, catálogo de acciones y documentos de privacidad/políticas.
 
-Dominio/capacidades completado en Tanda 7 (sin cambios al dispositivo). Siguiente fase recomendada: monitor de salud (nivel 1) y rollback robusto antes de Shizuku o perfiles reales.
+Dominio/capacidades (Tanda 7) y monitor de salud nivel 1 (Tanda 8) completados, sin cambios al dispositivo. Siguiente fase recomendada: rollback robusto con diario, verificación y recuperación antes de Shizuku o perfiles reales.

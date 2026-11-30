@@ -65,3 +65,26 @@ APK debug compilado después de la detección. Pendiente: prueba en dispositivo 
 **Pruebas:** 11 tests JVM pasados (`testDebugUnitTest`) y `assembleDebug` correcto.
 
 **Pendiente:** conectar este dominio a la UI; pruebas en dispositivo real (gate G2).
+
+## Tanda 8 - Monitor de salud nivel 1 (OpenCode) ✅
+
+**Estado:** completada.
+
+**Archivos tocados:**
+- `core/metrics/HealthSnapshot.kt`, `core/metrics/HealthMonitor.kt`.
+- `core/detection/CapabilityMapper.kt`.
+- `domain/HealthComparison.kt`, `domain/HealthComparisonTest.kt`.
+- `MainActivity.kt` (secciones de salud, capacidades, sugerencia y vista previa del plan).
+- `AndroidManifest.xml`: `<queries>` limitado a FF, FF Max y Shizuku (necesario para que la detección funcione en Android 11+; no se usa `QUERY_ALL_PACKAGES`).
+- `ROADMAP.md`, este archivo.
+
+**Decisiones:**
+- Monitor nivel 1 solo lectura: RAM, batería, temperatura, estado térmico y margen térmico cuando la API los expone.
+- Sin Shizuku, sin INTERNET, sin servicio en segundo plano, sin FPS del juego.
+- Comparativa antes/después con tolerancias: 5 % RAM, 2 puntos batería, 1 °C, 1 nivel térmico.
+- Shizuku se reporta como no listo hasta que exista enlace real; detectar el paquete no basta.
+- FPS del juego sigue bloqueado hasta spike técnico validado.
+
+**Pruebas:** 16 tests JVM pasados y `assembleDebug` correcto.
+
+**Pendiente:** probar en dispositivo real (gate G2) y verificar las APIs térmicas por fabricante.

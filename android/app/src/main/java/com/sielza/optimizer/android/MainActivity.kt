@@ -1,5 +1,6 @@
 package com.sielza.optimizer.android
 
+import android.app.NotificationManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,12 +29,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.sielza.optimizer.android.core.detection.CapabilityMapper
 import com.sielza.optimizer.android.core.detection.DeviceDetector
 import com.sielza.optimizer.android.core.detection.DeviceSnapshot
+import com.sielza.optimizer.android.core.metrics.HealthMonitor
+import com.sielza.optimizer.android.core.metrics.HealthSnapshot
 import com.sielza.optimizer.android.core.profiles.PerformanceProfile
 import com.sielza.optimizer.android.core.profiles.ProfileCatalog
 import com.sielza.optimizer.android.core.rollback.ChangeRecord
 import com.sielza.optimizer.android.core.rollback.RollbackStore
+import com.sielza.optimizer.android.domain.Availability
+import com.sielza.optimizer.android.domain.Capability
+import com.sielza.optimizer.android.domain.CapabilityEvaluator
+import com.sielza.optimizer.android.domain.HealthComparison
+import com.sielza.optimizer.android.domain.HealthMetrics
+import com.sielza.optimizer.android.domain.MetricDelta
+import com.sielza.optimizer.android.domain.ProfilePlanner
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -42,12 +53,17 @@ import java.util.UUID
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         val snapshot = DeviceDetector(this).detect()
         val rollbackStore = RollbackStore(this)
+        val healthMonitor = HealthMonitor(this)
+        val notificationManager = getSystemService(NotificationManager::class.java)
+        val notificationPolicyAccess = notificationManager?.isNotificationPolicyAccessGranted == true
         val profiles = ProfileCatalog.profilesFor(
             deviceHasFreeFire = snapshot.freeFireInstalled,
             deviceHasFreeFireMax = snapshot.freeFireMaxInstalled,
         )
+
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -55,6 +71,8 @@ class MainActivity : ComponentActivity() {
                         snapshot = snapshot,
                         profiles = profiles,
                         rollbackStore = rollbackStore,
+                        healthMonitor = healthMonitor,
+                        notificationPolicyAccess = notificationPolicyAccess,
                     )
                 }
             }
@@ -67,9 +85,29 @@ private fun SielzaHomeScreen(
     snapshot: DeviceSnapshot,
     profiles: List<PerformanceProfile>,
     rollbackStore: RollbackStore,
+    healthMonitor: HealthMonitor,
+    notificationPolicyAccess: Boolean,
 ) {
     val scrollState = rememberScrollState()
     var history by remember { mutableStateOf(rollbackStore.history()) }
+    var health by remember { mutableStateOf(healthMonitor.snapshot()) }
+    var sessionStart by remember { mutableStateOf<HealthSnapshot?>(null) }
+    var comparison by remember { mutableStateOf<List<MetricDelta>>(emptyList()) }
+
+    val capabilityInput = remember(snapshot, health, notificationPolicyAccess) {
+        CapabilityMapper.map(
+            snapshot = snapshot,
+            health = health,
+            notificationPolicyAccessGranted = notificationPolicyAccess,
+        )
+    }
+    val capabilities = remember(capabilityInput) {
+        CapabilityEvaluator.evaluate(capabilityInput)
+    }
+    val plan = remember(capabilities) { ProfilePlanner.buildPlan(capabilities) }
+    val suggestion = remember(capabilityInput) {
+        CapabilityEvaluator.suggestProfile(capabilityInput)
+    }
 
     Column(
         modifier = Modifier
@@ -97,12 +135,7 @@ private fun SielzaHomeScreen(
         )
 
         Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = "Diagnóstico del dispositivo",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        SectionTitle("Diagnóstico del dispositivo")
         Spacer(modifier = Modifier.height(8.dp))
 
         InfoRow("Marca", snapshot.brand)
@@ -128,12 +161,155 @@ private fun SielzaHomeScreen(
         InfoRow("Free Fire Max", if (snapshot.freeFireMaxInstalled) "Instalado" else "No detectado")
 
         Spacer(modifier = Modifier.height(24.dp))
+        SectionTitle("Monitor de salud - nivel 1")
         Text(
-            text = "Perfiles detectados",
-            style = MaterialTheme.typography.titleLarge,
+            text = "Solo lectura. Sin Shizuku, sin internet y sin servicio en segundo plano.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        InfoRow("Actualizado", health.timestamp)
+        InfoRow("RAM disponible", "${health.availableMemoryMb} MB de ${health.totalMemoryMb} MB")
+        InfoRow("Estado memoria", if (health.lowMemory) "Baja memoria" else "Normal")
+        InfoRow(
+            "Batería",
+            buildString {
+                append(health.batteryPercent?.let { "$it%" } ?: "No disponible")
+                if (health.batteryCharging) append(" (cargando)")
+            },
+        )
+        InfoRow(
+            "Temperatura batería",
+            health.batteryTemperatureC?.let { String.format(Locale.getDefault(), "%.1f °C", it) }
+                ?: "No disponible",
+        )
+        InfoRow("Estado térmico", health.thermalLabel)
+        InfoRow(
+            "Margen térmico",
+            health.thermalHeadroom?.let { String.format(Locale.getDefault(), "%.2f", it) }
+                ?: "No disponible",
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { health = healthMonitor.snapshot() },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text("Actualizar")
+            }
+            Button(
+                onClick = {
+                    sessionStart = healthMonitor.snapshot()
+                    comparison = emptyList()
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text("Iniciar medición")
+            }
+        }
+        sessionStart?.let { start ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Medición en curso desde ${start.timestamp}",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(
+                onClick = {
+                    val end = healthMonitor.snapshot()
+                    val before = HealthMetrics(
+                        availableMemoryMb = start.availableMemoryMb.toDouble(),
+                        batteryPercent = start.batteryPercent?.toDouble(),
+                        batteryTemperatureC = start.batteryTemperatureC?.toDouble(),
+                        thermalStatus = start.thermalStatus?.toDouble(),
+                    )
+                    val after = HealthMetrics(
+                        availableMemoryMb = end.availableMemoryMb.toDouble(),
+                        batteryPercent = end.batteryPercent?.toDouble(),
+                        batteryTemperatureC = end.batteryTemperatureC?.toDouble(),
+                        thermalStatus = end.thermalStatus?.toDouble(),
+                    )
+                    comparison = HealthComparison.compare(before, after)
+                    health = end
+                    sessionStart = null
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Cerrar medición")
+            }
+        }
+        if (comparison.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Comparativa antes/después",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            comparison.forEach { delta ->
+                Text(
+                    text = "${delta.name}: ${String.format(Locale.getDefault(), "%.1f", delta.before)} → " +
+                        "${String.format(Locale.getDefault(), "%.1f", delta.after)} ${delta.unit} " +
+                        "(${if (delta.notable) "cambio relevante" else "sin cambio detectable"})",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (!HealthComparison.hasNotableChange(comparison)) {
+                Text(
+                    text = "Sin cambio detectable en las métricas medidas.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        SectionTitle("Capacidades detectadas")
+        Text(
+            text = "Sugerencia: ${suggestion.mode}. ${suggestion.reason}",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        capabilities.entries.forEach { (capability, availability) ->
+            val status = when (availability) {
+                is Availability.Available -> "disponible"
+                is Availability.Unavailable -> availability.reason
+            }
+            Text(
+                text = "• ${capabilityLabel(capability)}: $status",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Plan de acciones (vista previa, nada se aplica)",
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth(),
         )
+        Text(
+            text = "Incluidas: ${if (plan.isEmpty) "ninguna" else plan.included.joinToString { it.name }}",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (plan.skipped.isNotEmpty()) {
+            Text("Omitidas:", style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
+            plan.skipped.forEach { skipped ->
+                Text(
+                    text = "• ${skipped.action.name}: ${skipped.reason}",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        SectionTitle("Perfiles detectados")
         Spacer(modifier = Modifier.height(8.dp))
 
         if (profiles.isEmpty()) {
@@ -164,12 +340,7 @@ private fun SielzaHomeScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = "Historial y restauración",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        SectionTitle("Historial y restauración")
         Spacer(modifier = Modifier.height(8.dp))
 
         if (history.isEmpty()) {
@@ -185,8 +356,6 @@ private fun SielzaHomeScreen(
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(
                 onClick = {
-                    // Base de rollback: marca los registros como pendientes de restauración manual.
-                    // Las acciones reales se implementarán cuando Shizuku y permisos estén listos.
                     history.lastOrNull()?.let { last ->
                         rollbackStore.save(
                             last.copy(status = "PENDIENTE DE RESTAURACIÓN MANUAL")
@@ -202,11 +371,31 @@ private fun SielzaHomeScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
         Text(
-            text = "Esta versión registra perfiles e historial. Todavía no aplica cambios reales al sistema.",
+            text = "Esta versión no aplica cambios reales al sistema. El monitor solo mide; los perfiles solo registran.",
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
         )
     }
+}
+
+@Composable
+private fun SectionTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+private fun capabilityLabel(capability: Capability): String = when (capability) {
+    Capability.MONITOR_SALUD -> "Monitor de salud"
+    Capability.DND -> "Modo no disturbar"
+    Capability.ANIMACIONES_SISTEMA -> "Animaciones del sistema"
+    Capability.REFRESH_RATE -> "Tasa de refresco"
+    Capability.FPS_JUEGO -> "FPS del juego (experimental)"
+    Capability.PERFILES_JUEGO -> "Perfiles de juego"
+    Capability.SHIZUKU -> "Shizuku"
 }
 
 @Composable
