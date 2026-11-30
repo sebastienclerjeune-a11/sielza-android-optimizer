@@ -41,6 +41,14 @@
 - [x] Confirmación antes de aplicar (base: botón “Registrar perfil” con explicación previa).
 - [x] Registro de cambios aplicados (base: historial local; aún sin cambios reales del sistema).
 
+### 1.3b UI y modo adaptativo (Tanda 10)
+- [x] Tema oscuro cian/violeta.
+- [x] Detección de gama LOW/MID/HIGH y nivel de movimiento.
+- [x] Recomendaciones de ajustes dentro del juego.
+- [ ] Aplicar movimiento reducido a las animaciones reales.
+- [ ] Mockup antes del rediseño completo.
+- [ ] Música opcional de menú (licencia documentada).
+
 ### 1.4 Monitor y rollback
 - [x] RAM usada (monitor nivel 1).
 - [x] Temperatura de batería y estado térmico cuando la API los expone.

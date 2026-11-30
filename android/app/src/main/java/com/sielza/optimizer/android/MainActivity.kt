@@ -41,10 +41,15 @@ import com.sielza.optimizer.android.core.rollback.RollbackStore
 import com.sielza.optimizer.android.domain.Availability
 import com.sielza.optimizer.android.domain.Capability
 import com.sielza.optimizer.android.domain.CapabilityEvaluator
+import com.sielza.optimizer.android.domain.DeviceTierEvaluator
+import com.sielza.optimizer.android.domain.GameSettingsAdvisor
 import com.sielza.optimizer.android.domain.HealthComparison
 import com.sielza.optimizer.android.domain.HealthMetrics
 import com.sielza.optimizer.android.domain.MetricDelta
+import com.sielza.optimizer.android.domain.MotionLevel
+import com.sielza.optimizer.android.domain.PerformanceTier
 import com.sielza.optimizer.android.domain.ProfilePlanner
+import com.sielza.optimizer.android.ui.theme.SielzaTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,7 +70,7 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            MaterialTheme {
+            SielzaTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     SielzaHomeScreen(
                         snapshot = snapshot,
@@ -107,6 +112,12 @@ private fun SielzaHomeScreen(
     val plan = remember(capabilities) { ProfilePlanner.buildPlan(capabilities) }
     val suggestion = remember(capabilityInput) {
         CapabilityEvaluator.suggestProfile(capabilityInput)
+    }
+    val tierDecision = remember(snapshot) {
+        DeviceTierEvaluator.evaluate(snapshot.totalMemoryMb, snapshot.apiLevel)
+    }
+    val gameRecommendations = remember(tierDecision) {
+        GameSettingsAdvisor.forTier(tierDecision.tier)
     }
 
     Column(
@@ -311,6 +322,46 @@ private fun SielzaHomeScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+        SectionTitle("Modo de interfaz")
+        Text(
+            text = "Gama detectada: ${tierLabel(tierDecision.tier)} · Animaciones: ${motionLabel(tierDecision.motionLevel)}",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = tierDecision.reason,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = "La app reduce sus propios efectos en gama baja. No cambia el juego ni el sistema.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+        SectionTitle("Ajustes recomendados dentro del juego")
+        Text(
+            text = "Son recomendaciones para que las cambies tú. La app no modifica Free Fire ni sus archivos.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        gameRecommendations.forEach { recommendation ->
+            Text(
+                text = "• ${recommendation.setting}: ${recommendation.value}",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = "  ${recommendation.why}",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
         SectionTitle("Perfiles detectados")
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -388,6 +439,18 @@ private fun SectionTitle(title: String) {
         fontWeight = FontWeight.Bold,
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+private fun tierLabel(tier: PerformanceTier): String = when (tier) {
+    PerformanceTier.LOW -> "gama baja"
+    PerformanceTier.MID -> "gama media"
+    PerformanceTier.HIGH -> "gama alta"
+}
+
+private fun motionLabel(level: MotionLevel): String = when (level) {
+    MotionLevel.REDUCED -> "reducidas"
+    MotionLevel.NORMAL -> "normales"
+    MotionLevel.FULL -> "completas"
 }
 
 private fun capabilityLabel(capability: Capability): String = when (capability) {

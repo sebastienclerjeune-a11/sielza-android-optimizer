@@ -108,3 +108,22 @@ APK debug compilado después de la detección. Pendiente: prueba en dispositivo 
 - Revisión de términos del juego para el modo estirado.
 
 **Límite:** la app solo muestra A07 como omitida; no modifica la pantalla.
+
+## Tanda 10 - UI futurista y modo adaptativo (OpenCode)
+
+**Estado:** completada parcialmente.
+
+**Hecho:**
+- Tema oscuro cian/violeta (`ui/theme/Theme.kt`).
+- Clasificación LOW/MID/HIGH y nivel de movimiento por RAM/API.
+- Recomendaciones de ajustes dentro del juego según la gama.
+- Documento `docs/GUIA_AJUSTES_JUEGO.md` con el rechazo explícito a DLLs, texturas modificadas y APKs modificadas.
+- Tests de clasificación y recomendaciones.
+
+**Pendiente:**
+- Aplicar el nivel de movimiento a las animaciones reales de Compose.
+- Mockup visual antes de rediseñar todas las pantallas.
+- Música opcional de menú con licencia documentada.
+- Overlay: bloqueado hasta revisión de políticas.
+
+**Límite:** no se modifica el juego, no se inyectan archivos y no se cambia la resolución.
