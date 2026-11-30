@@ -39,6 +39,8 @@ No inventar modelos. Completar con los dispositivos reales disponibles antes de 
 
 Pendiente. No hay dispositivos físicos conectados todavía.
 
+Nota: el AVD local `Medium_Phone_API_37.0` no arrancó porque falta el driver de aceleración por hardware (hypervisor) en el PC. Para probar de verdad hace falta un teléfono físico por USB con depuración activada, o instalar la aceleración del emulador con permisos de administrador.
+
 ## Pendiente
 
 - Confirmar qué teléfonos físicos tiene o puede prestar el usuario.
