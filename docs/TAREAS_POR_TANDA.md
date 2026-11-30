@@ -202,3 +202,34 @@ APK debug compilado después de la detección. Pendiente: prueba en dispositivo 
 **Pendiente:**
 - Verificar en teléfono si la fila de 3 gauges aguanta fuente ampliada.
 - Claude sigue sin sesión; no se le atribuye trabajo.
+
+## Tanda 14 - Primera prueba real en dispositivo físico (OpenCode)
+
+**Estado:** completada la prueba #1; gate G2 en **1 de 3** dispositivos.
+
+**Dispositivo:**
+- I16 Pro Max (fabricante “Welcome”), Android 12 / API 31.
+- RAM total 3.845 MB; pantalla física 720x1560 / 320 dpi.
+- Override preexistente: 360x780 / 160 dpi. La app **no** lo cambió.
+- Sin Free Fire, sin FF Max y sin Shizuku.
+- Instalación por ADB inalámbrico; versión 0.1.0.
+
+**Verificado en el teléfono:**
+- El HUD mostró RAM ~52 % libre, batería 52–54 % (cargando) y temperatura 29–33 °C, coherentes con `/proc/meminfo` y `dumpsys battery`.
+- “Última lectura” ya no promete actualización continua.
+- Flujo “Iniciar medición → Cerrar medición” funcionó.
+- Comparativa real: “sin cambio detectable” en RAM, batería y temperatura; no se inventaron mejoras.
+- Sin `FATAL EXCEPTION` ni ANR de la app.
+- El estado térmico mostraba “0,0 nivel”; se corrigió a “Sin estrés → Sin estrés” con `HealthComparison.thermalLabel` y test.
+
+**Evidencia:**
+- `docs/evidencia/sielza_home_I16ProMax.png`
+- `docs/evidencia/sielza_medicion_v2_I16ProMax.png`
+- `docs/evidencia/sielza_ui3_I16ProMax.xml`
+- `docs/evidencia/sielza_v3_result.xml`
+
+**Pendiente:**
+- Probar en 2 dispositivos más de familias distintas.
+- Probar con Free Fire instalado.
+- Revisar la fila de gauges con fuente ampliada.
+- No se habilitan Shizuku, resolución ni cambios reales todavía.

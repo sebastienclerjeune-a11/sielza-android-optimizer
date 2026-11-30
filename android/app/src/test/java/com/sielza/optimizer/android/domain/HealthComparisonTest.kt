@@ -65,4 +65,16 @@ class HealthComparisonTest {
 
         assertTrue(HealthComparison.compare(before, after).isEmpty())
     }
+
+    @Test
+    fun thermalLabel_traduceNivelesDeAndroid() {
+        assertEquals("Sin estrés", HealthComparison.thermalLabel(0.0))
+        assertEquals("Ligero", HealthComparison.thermalLabel(1.0))
+        assertEquals("Moderado", HealthComparison.thermalLabel(2.0))
+        assertEquals("Severo", HealthComparison.thermalLabel(3.0))
+        assertEquals("Crítico", HealthComparison.thermalLabel(4.0))
+        assertEquals("Emergencia", HealthComparison.thermalLabel(5.0))
+        assertEquals("Apagado", HealthComparison.thermalLabel(6.0))
+        assertEquals("Nivel 9", HealthComparison.thermalLabel(9.0))
+    }
 }

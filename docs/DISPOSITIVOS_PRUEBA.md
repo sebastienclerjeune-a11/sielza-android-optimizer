@@ -37,12 +37,50 @@ No inventar modelos. Completar con los dispositivos reales disponibles antes de 
 
 ## Resultados
 
-Pendiente. No hay dispositivos físicos conectados todavía.
+### Dispositivo real #1 — I16 Pro Max (2026-11-30)
 
-Nota: el AVD local `Medium_Phone_API_37.0` no arrancó porque falta el driver de aceleración por hardware (hypervisor) en el PC. Para probar de verdad hace falta un teléfono físico por USB con depuración activada, o instalar la aceleración del emulador con permisos de administrador.
+| Campo | Valor real |
+|---|---|
+| Marca / fabricante | Welcome |
+| Modelo | I16 Pro Max |
+| device / product | I16_Pro_Max |
+| Android / API | 12 / 31 |
+| RAM total | 3.938.212 kB (~3.845 MB mostrados) |
+| RAM disponible en prueba | ~2.000–2.244 MB |
+| Pantalla física | 720 x 1560 px, 320 dpi |
+| Override activo | 360 x 780 px, 160 dpi (**preexistente; la app no lo cambió**) |
+| Batería | 52–54 %, cargando |
+| Temperatura batería | 29,1–33,1 °C |
+| Estado térmico | 0 = Sin estrés |
+| Margen térmico | 0,50–0,57 |
+| Shizuku | No detectado |
+| Free Fire / FF Max | No instalados |
+| Conexión | ADB inalámbrico |
+| Versión instalada | 0.1.0 (versionCode 1, minSdk 24, targetSdk 35) |
 
-## Pendiente
+**Qué se verificó:**
+- El HUD mostró RAM, batería y temperatura coherentes con `dumpsys battery` y `/proc/meminfo`.
+- “Última lectura” quedó claro: solo cambia al pulsar **Actualizar**.
+- Flujo **Iniciar medición → Cerrar medición** funcionó.
+- La comparativa real dio “sin cambio detectable” en RAM, batería y temperatura; no inventó mejoras.
+- Se corrigió el texto térmico: antes “0,0 nivel”, ahora “Sin estrés → Sin estrés”.
+- Sin `FATAL EXCEPTION` ni ANR de la app en `logcat`.
+- Perfiles vacío porque Free Fire no está instalado; la app lo dice explícitamente.
 
-- Confirmar qué teléfonos físicos tiene o puede prestar el usuario.
-- Conectar por ADB y ejecutar la pantalla de diagnóstico en cada uno.
-- Volcar resultados agregados aquí, sin datos personales de beta.
+**Evidencia:**
+- `docs/evidencia/sielza_home_I16ProMax.png`
+- `docs/evidencia/sielza_medicion_v2_I16ProMax.png`
+- `docs/evidencia/sielza_ui_I16ProMax.xml`
+- `docs/evidencia/sielza_ui3_I16ProMax.xml`
+- `docs/evidencia/sielza_v3_result.xml`
+
+**Limitaciones de esta prueba:**
+- Es **1 de 3** dispositivos requeridos por el gate G2.
+- No hay Free Fire ni Shizuku, así que no se probaron perfiles ni acciones avanzadas.
+- La resolución/densidad ya venía con override; la app solo la detectó, no la modificó.
+
+### Pendiente de pruebas reales
+
+- Completar al menos 3 dispositivos de familias distintas.
+- Probar en un equipo con Free Fire instalado.
+- Probar Shizuku solo cuando exista rollback verificado.

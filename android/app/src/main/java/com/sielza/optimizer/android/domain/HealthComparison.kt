@@ -71,6 +71,18 @@ object HealthComparison {
 
     fun hasNotableChange(deltas: List<MetricDelta>): Boolean = deltas.any { it.notable }
 
+    /** Texto legible para el nivel térmico de Android (0 = sin estrés). */
+    fun thermalLabel(status: Double): String = when (status.toInt()) {
+        0 -> "Sin estrés"
+        1 -> "Ligero"
+        2 -> "Moderado"
+        3 -> "Severo"
+        4 -> "Crítico"
+        5 -> "Emergencia"
+        6 -> "Apagado"
+        else -> "Nivel ${status.toInt()}"
+    }
+
     private fun addDelta(
         result: MutableList<MetricDelta>,
         name: String,

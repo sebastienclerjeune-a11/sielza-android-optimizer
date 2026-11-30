@@ -270,9 +270,7 @@ private fun SielzaHomeScreen(
             )
             comparison.forEach { delta ->
                 Text(
-                    text = "${delta.name}: ${String.format(Locale.getDefault(), "%.1f", delta.before)} → " +
-                        "${String.format(Locale.getDefault(), "%.1f", delta.after)} ${delta.unit} " +
-                        "(${if (delta.notable) "cambio relevante" else "sin cambio detectable"})",
+                    text = formatDelta(delta),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -573,6 +571,23 @@ private fun motionLabel(level: MotionLevel): String = when (level) {
     MotionLevel.REDUCED -> "reducidas"
     MotionLevel.NORMAL -> "normales"
     MotionLevel.FULL -> "completas"
+}
+
+private fun formatDelta(delta: MetricDelta): String {
+    val isThermal = delta.name == "Estado térmico"
+    val before = if (isThermal) {
+        HealthComparison.thermalLabel(delta.before)
+    } else {
+        String.format(Locale.getDefault(), "%.1f", delta.before)
+    }
+    val after = if (isThermal) {
+        HealthComparison.thermalLabel(delta.after)
+    } else {
+        String.format(Locale.getDefault(), "%.1f", delta.after)
+    }
+    val unit = if (isThermal) "" else " ${delta.unit}"
+    val verdict = if (delta.notable) "cambio relevante" else "sin cambio detectable"
+    return "${delta.name}: $before → $after$unit ($verdict)"
 }
 
 private fun capabilityLabel(capability: Capability): String = when (capability) {
