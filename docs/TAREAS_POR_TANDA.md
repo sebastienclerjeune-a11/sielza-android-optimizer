@@ -9,29 +9,33 @@ Regla: una IA trabaja una tanda. Termina, deja resumen, y luego se integra.
 
 ## Tanda 1 - Revisión de arquitectura (Claude)
 
-**Estado:** pendiente.  
-**Archivos permitidos:** solo lectura; puede proponer cambios en `docs/revisiones/CLAUDE_TANDA1.md`.  
-**Tarea:** revisar `README.md`, `AGENTS.md`, `ROADMAP.md`, `COMPATIBILIDAD.md` y `ANALISIS_RESPUESTAS_COMUNIDAD.md`. Identificar riesgos de arquitectura, permisos, compatibilidad y seguridad. Proponer módulos Android y orden de implementación.
+**Estado:** pendiente de revisión real.  
+Claude no tuvo acceso a archivos locales. Se creó `docs/revisiones/CLAUDE_TANDA1_PROMPT_PARA_REVISAR.md` para pegar contenido manualmente.  
+**Archivos permitidos:** solo lectura; entrega en `docs/revisiones/CLAUDE_TANDA1.md`.
 
-## Tanda 2 - Esqueleto Android (Codex)
+## Tanda 2 - Esqueleto Android (Codex) ✅
 
-**Estado:** pendiente.  
-**Archivos permitidos:** `android/` y `settings.gradle.kts`, `build.gradle.kts` dentro del proyecto Android.  
-**Tarea:** crear app Android Kotlin + Compose con paquete `com.sielza.optimizer.android`. Crear estructura de módulos/carpetas y pantalla inicial vacía. No implementarShizuku todavía.
+**Estado:** completada e integrada.  
+Codex creó el esqueleto en su carpeta; OpenCode lo copió a `android/`, agregó Gradle wrapper, configuró SDK y corrigió JVM target.  
+APK debug compilado correctamente.
 
-## Tanda 3 - Investigación de APIs (Gemini)
+## Tanda 3 - Investigación de APIs (Gemini) ✅
 
-**Estado:** pendiente.  
-**Archivos permitidos:** `docs/investigacion/GEMINI_APIS.md`.  
-**Tarea:** investigar APIs/Android para detección de RAM, modelos, refresh rate, temperatura, DND/notificaciones y Shizuku. Incluir límites reales y alternativas. No escribir código Android todavía.
+**Estado:** completada e integrada.  
+Entrega guardada en `docs/investigacion/GEMINI_APIS.md`.
 
 ## Tanda 4 - Automatización/validación (Goose)
 
-**Estado:** pendiente.  
-**Archivos permitidos:** `scripts/`.  
-**Tarea:** crear scripts para verificar que no se prometan funciones prohibidas en docs/código, buscar datos personales y revisar que cada optimize tenga rollback. No tocar código Android.
+**Estado:** pendiente de ejecución real.  
+Goose explicó el plan pero no creó scripts en el repo. Prompt de reintento incluido en `prompts/04_GOOSE.md`.
 
-## Tanda 5 - Integración (OpenCode)
+## Tanda 5 - Módulo de detección (OpenCode)
 
-**Estado:** pendiente.  
-**Tarea:** integrar resultados, corregir conflictos, actualizar roadmap y preparar siguiente tanda.
+**Estado:** completada.  
+Se crearon `DeviceSnapshot.kt` y `DeviceDetector.kt`, y se actualizó `MainActivity.kt` con pantalla de diagnóstico.  
+Se compila correctamente.
+
+## Tanda 6 - Integración y compilación (OpenCode)
+
+**Estado:** completada parcialmente.  
+APK debug compilado después de la detección. Pendiente: prueba en dispositivo real y revisión posterior de Claude.

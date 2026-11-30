@@ -18,13 +18,14 @@
 - [ ] Crear módulos/carpetas: `core/detection`, `core/profiles`, `core/shizuku`, `core/metrics`, `core/rollback`, `ui`.
 
 ### 1.2 Detección
-- [ ] Marca/modelo.
-- [ ] Versión Android / API level.
-- [ ] RAM aproximada.
+- [x] Marca/modelo.
+- [x] Versión Android / API level.
+- [x] RAM aproximada.
 - [ ] CPU/GPU info disponible.
-- [ ] Refresh rates soportados.
-- [ ] Estado Shizuku.
-- [ ] Paquetes Free Fire / Free Fire Max instalados.
+- [x] Refresh rates soportados.
+- [x] Paquete Shizuku detectado (solo paquete, aún no enlace real).
+- [x] Paquetes Free Fire / Free Fire Max instalados.
+- [x] Pantalla de diagnóstico en Compose.
 
 ### 1.3 Perfil FF / FF Max
 - [ ] Perfil Rendimiento.
