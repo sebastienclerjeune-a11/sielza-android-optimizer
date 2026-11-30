@@ -36,12 +36,16 @@ fun MetricGauge(
     modifier: Modifier = Modifier,
 ) {
     val target = fraction.coerceIn(0f, 1f)
-    val animated = animateFloatAsState(
-        targetValue = target,
-        animationSpec = tween(durationMillis = 200),
-        label = "metric-gauge",
-    ).value
-    val progress = if (motionLevel == MotionLevel.REDUCED) target else animated
+    // En gama baja no se crea la animación: no solo se ignora su salida.
+    val progress = if (motionLevel == MotionLevel.REDUCED) {
+        target
+    } else {
+        animateFloatAsState(
+            targetValue = target,
+            animationSpec = tween(durationMillis = 200),
+            label = "metric-gauge",
+        ).value
+    }
 
     val scheme = MaterialTheme.colorScheme
     val color = when (tone) {

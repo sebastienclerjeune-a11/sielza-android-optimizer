@@ -47,6 +47,7 @@
 - [x] Recomendaciones de ajustes dentro del juego.
 - [x] HUD con gauges de RAM/batería/temperatura y chips de estado (Tanda 11).
 - [x] Movimiento reducido aplicado al gauge del HUD.
+- [x] Revisión real de HUD con Antigravity CLI y compactación a tarjeta `HudMetricsPanel` (Tanda 12).
 - [ ] Extender el movimiento reducido al resto de animaciones.
 - [ ] Mockup antes del rediseño completo.
 - [ ] Música opcional de menú (licencia documentada).
@@ -93,3 +94,5 @@ Fase 0 completada. Android base, detección, catálogo de perfiles e historial l
 Claude Tanda 1 fue integrada en `docs/revisiones/CLAUDE_TANDA1.md`. Antes de acciones reales que cambien el dispositivo, aplicar los gates de Claude: aprobación de decisiones, prueba en dispositivo real, catálogo de acciones y documentos de privacidad/políticas.
 
 Dominio/capacidades (Tanda 7) y monitor de salud nivel 1 (Tanda 8) completados, sin cambios al dispositivo. Siguiente fase recomendada: rollback robusto con diario, verificación y recuperación antes de Shizuku o perfiles reales.
+
+Tanda 12: el HUD fue revisado por Antigravity CLI (cuenta personal verificada) y compactado; los gauges quedaron sobre el pliegue, con estados experimentales correctos y sin instanciar animación en gama baja. Build y 31 tests JVM en verde. Sigue pendiente la captura en teléfono real y el login de Copilot/Claude CLI.

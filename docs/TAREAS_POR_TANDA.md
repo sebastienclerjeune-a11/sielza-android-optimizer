@@ -146,3 +146,31 @@ APK debug compilado después de la detección. Pendiente: prueba en dispositivo 
 - Mockup visual y música opcional de menú.
 
 **Límite:** los gauges son solo lectura; no aplican cambios al sistema ni al juego.
+
+## Tanda 12 - Revisión real de Antigravity y compactación del HUD (OpenCode)
+
+**Estado:** completada (UI); pendiente verla en dispositivo real.
+
+**Herramientas usadas de verdad:**
+- **Antigravity CLI 1.5.20** (`agy`), cuenta personal de Google verificada. Respondió `OK` a una prueba previa y luego revisó el HUD real.
+- Entrada: `docs/revisiones/_prompt_antigravity_hud.md` (leído por stdin, modo plan).
+- Salida: `docs/revisiones/ANTIGRAVITY_HUD.md`.
+- OpenCode aplicó e integró los cambios, ejecutó tests y build.
+
+**Cambios adoptados de Antigravity:**
+- Los gauges suben encima del pliegue, dentro de una tarjeta `HudMetricsPanel` con título y chip “Solo lectura”.
+- Padding principal 24 dp → 16 dp para que quepan 3 gauges sin apretarse.
+- `RESOLUCION_PANTALLA` y `FPS_JUEGO` ahora se muestran como **Experimental**, no como **Bloqueado**, porque la app las tiene catalogadas pero deshabilitadas.
+- En `MotionLevel.REDUCED` ya no se instancia `animateFloatAsState`: se dibuja el valor directo.
+- La guía de ajustes del juego se resume en un chip “Guía manual · No cambia el juego” y una línea corta.
+
+**Pruebas:**
+- `gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL.
+- 31 tests JVM pasando.
+
+**Pendiente:**
+- Captura real del HUD en teléfono (gate G2).
+- Copilot CLI sigue sin login de GitHub; no se le atribuye trabajo.
+- Claude CLI sigue sin sesión; requiere plan de pago o créditos de API.
+
+**Límite:** no se ejecutó `wm size`, `wm density` ni ningún cambio del sistema.

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -128,7 +129,7 @@ private fun SielzaHomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(24.dp),
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top,
     ) {
@@ -148,6 +149,9 @@ private fun SielzaHomeScreen(
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
+
+        Spacer(modifier = Modifier.height(16.dp))
+        HudMetricsPanel(health = health, motionLevel = tierDecision.motionLevel)
 
         Spacer(modifier = Modifier.height(24.dp))
         SectionTitle("Diagnóstico del dispositivo")
@@ -206,40 +210,6 @@ private fun SielzaHomeScreen(
             health.thermalHeadroom?.let { String.format(Locale.getDefault(), "%.2f", it) }
                 ?: "No disponible",
         )
-
-        Spacer(modifier = Modifier.height(12.dp))
-        val ramGauge = HealthGaugeCalculator.ram(health.availableMemoryMb, health.totalMemoryMb)
-        val batteryGauge = HealthGaugeCalculator.battery(health.batteryPercent, health.batteryCharging)
-        val temperatureGauge = HealthGaugeCalculator.temperature(health.batteryTemperatureC)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            MetricGauge(
-                fraction = ramGauge.fraction,
-                label = "RAM libre",
-                displayValue = ramGauge.displayValue,
-                tone = ramGauge.tone,
-                motionLevel = tierDecision.motionLevel,
-                modifier = Modifier.weight(1f),
-            )
-            MetricGauge(
-                fraction = batteryGauge.fraction,
-                label = "Batería",
-                displayValue = batteryGauge.displayValue,
-                tone = batteryGauge.tone,
-                motionLevel = tierDecision.motionLevel,
-                modifier = Modifier.weight(1f),
-            )
-            MetricGauge(
-                fraction = temperatureGauge.fraction,
-                label = "Temp.",
-                displayValue = temperatureGauge.displayValue,
-                tone = temperatureGauge.tone,
-                motionLevel = tierDecision.motionLevel,
-                modifier = Modifier.weight(1f),
-            )
-        }
 
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -329,7 +299,7 @@ private fun SielzaHomeScreen(
             val state = when {
                 available -> StatusState.AVAILABLE
                 capability == Capability.RESOLUCION_PANTALLA ||
-                    capability == Capability.FPS_JUEGO -> StatusState.BLOCKED
+                    capability == Capability.FPS_JUEGO -> StatusState.EXPERIMENTAL
                 else -> StatusState.UNKNOWN
             }
             Row(
@@ -433,8 +403,9 @@ private fun SielzaHomeScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
         SectionTitle("Ajustes recomendados dentro del juego")
+        StatusChip(text = "Guía manual · No cambia el juego", status = StatusState.UNKNOWN)
         Text(
-            text = "Son recomendaciones para que las cambies tú. La app no modifica Free Fire ni sus archivos.",
+            text = "Cámbialos tú dentro de Free Fire. La app no toca el juego ni sus archivos.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -520,6 +491,65 @@ private fun SielzaHomeScreen(
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+@Composable
+private fun HudMetricsPanel(health: HealthSnapshot, motionLevel: MotionLevel) {
+    val ramGauge = HealthGaugeCalculator.ram(health.availableMemoryMb, health.totalMemoryMb)
+    val batteryGauge = HealthGaugeCalculator.battery(health.batteryPercent, health.batteryCharging)
+    val temperatureGauge = HealthGaugeCalculator.temperature(health.batteryTemperatureC)
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "MÉTRICAS EN VIVO",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                StatusChip(text = "Solo lectura", status = StatusState.UNKNOWN)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                MetricGauge(
+                    fraction = ramGauge.fraction,
+                    label = "RAM libre",
+                    displayValue = ramGauge.displayValue,
+                    tone = ramGauge.tone,
+                    motionLevel = motionLevel,
+                )
+                MetricGauge(
+                    fraction = batteryGauge.fraction,
+                    label = "Batería",
+                    displayValue = batteryGauge.displayValue,
+                    tone = batteryGauge.tone,
+                    motionLevel = motionLevel,
+                )
+                MetricGauge(
+                    fraction = temperatureGauge.fraction,
+                    label = "Temp.",
+                    displayValue = temperatureGauge.displayValue,
+                    tone = temperatureGauge.tone,
+                    motionLevel = motionLevel,
+                )
+            }
+        }
     }
 }
 
