@@ -1,0 +1,89 @@
+# Diseño de interfaz — futurista, legible y ligero
+
+Objetivo: que Sielza se vea futurista y cuidado sin sacrificar rendimiento en gama baja. Nada de prometer 120 FPS: la UI se anima a la tasa que soporte el dispositivo.
+
+## Dirección visual
+
+- **Estilo:** HUD futurista, oscuro, con acentos neón y números tipo instrumento.
+- **Sensación:** tecnología de diagnóstico, no videojuego de combate.
+- **Regla:** el brillo y las animaciones no deben tapar la información.
+
+## Paleta propuesta
+
+| Token | Color | Uso |
+|---|---|---|
+| `bg` | `#05070F` | Fondo principal |
+| `surface` | `#0B1020` | Tarjetas |
+| `surfaceHigh` | `#121A30` | Tarjetas elevadas |
+| `primary` | `#00E5FF` | Acento principal, gauges |
+| `secondary` | `#7C4DFF` | Acento secundario |
+| `success` | `#B6FF3B` | Estado disponible |
+| `warning` | `#FFB020` | Experimental |
+| `danger` | `#FF4D6D` | Alto riesgo |
+| `text` | `#E6F1FF` | Texto principal |
+| `textMuted` | `#8FA3BF` | Texto secundario |
+
+## Tipografía
+
+- Sistema sans para textos (sin fuente extra en el MVP).
+- **Monoespaciada** para métricas: RAM, temperatura, Hz, resolución.
+- Números grandes y alineados; evitar fuentes decorativas que reduzcan legibilidad.
+
+## Componentes
+
+1. **Header HUD:** nombre del dispositivo, Android/API y estado general.
+2. **Chips de estado:** Disponible / Experimental / Bloqueado / Sin Shizuku.
+3. **Gauges:** RAM y temperatura con arco simple dibujado en Canvas.
+4. **Tarjetas de acción:** nombre, qué cambia, riesgo, medición y reversión.
+5. **Panel de plan:** incluidas y omitidas con motivo.
+6. **Historial:** línea de tiempo con restaurar.
+7. **Fondo:** gradiente oscuro + rejilla sutil estática. Sin blur pesado.
+
+## Movimiento
+
+- Duraciones de 150–250 ms.
+- Una sola animación de acento a la vez.
+- `AnimatedVisibility` y `animateFloatAsState` antes que animaciones infinitas.
+- Respetar la escala de animación del sistema.
+- En gama baja: priorizar estático y transiciones cortas.
+- No prometer 120 FPS; medir el rendimiento real.
+
+## Overlay (futuro, no MVP)
+
+- Requiere `SYSTEM_ALERT_WINDOW` y revisión de políticas.
+- Debe ser compacto: temperatura, RAM, batería y botón de restaurar.
+- Sin retícula, sin keymap y sin macros.
+- Si el dispositivo no lo permite, la app sigue funcionando sin overlay.
+
+## Música (opcional)
+
+- Solo en menús, nunca durante el juego por defecto.
+- Pista incluida en el APK, libre de regalías y con licencia documentada.
+- Apagada por defecto; el usuario la activa.
+- Se detiene al salir de la app.
+- Sin streaming ni `INTERNET` en el MVP.
+- No usar música de Free Fire ni de GG Game Space.
+
+## Qué evitar
+
+- Copiar nombre, iconos, capturas o diseño de GG Game Space.
+- Contadores de FPS falsos o “boosters” sin medición.
+- Neón excesivo, blur global o sombras grandes en gama baja.
+- Autoplay de música.
+- Overlay que tape controles del juego.
+
+## Flujo de IAs recomendado
+
+1. **Gemini / generador de imágenes:** moodboard y referencias visuales.
+2. **Claude:** sistema de diseño, tokens y especificación de componentes Compose.
+3. **Codex o Claude:** implementación de pantallas y animaciones.
+4. **OpenCode:** integración, build, tests y revisión de reglas.
+5. **Goose:** validación de términos prohibidos y checklist.
+6. **LM Studio:** apoyo offline para dudas de Compose/Kotlin.
+
+## Pendiente
+
+- Elegir paleta definitiva con el usuario.
+- Definir si la música será solo menú o también perfil.
+- Crear mockup antes de tocar la UI real.
+- Probar animaciones en un dispositivo de 4 GB o menos.
