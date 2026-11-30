@@ -1,0 +1,72 @@
+# Roadmap Sielza Android Optimizer
+
+## Fase 0 - Base ✅
+
+- [x] Crear carpeta del proyecto.
+- [x] Crear README.
+- [x] Crear reglas para IA (`AGENTS.md`).
+- [x] Crear prompts por herramienta.
+- [x] Crear matriz de compatibilidad inicial.
+- [x] Crear tandas de trabajo.
+
+## Fase 1 - Android MVP
+
+### 1.1 Estructura Android
+- [ ] Crear proyecto Android Kotlin + Compose.
+- [ ] Configurar `applicationId: com.sielza.optimizer.android`.
+- [ ] Configurar minSdk/base y targetSdk.
+- [ ] Crear módulos/carpetas: `core/detection`, `core/profiles`, `core/shizuku`, `core/metrics`, `core/rollback`, `ui`.
+
+### 1.2 Detección
+- [ ] Marca/modelo.
+- [ ] Versión Android / API level.
+- [ ] RAM aproximada.
+- [ ] CPU/GPU info disponible.
+- [ ] Refresh rates soportados.
+- [ ] Estado Shizuku.
+- [ ] Paquetes Free Fire / Free Fire Max instalados.
+
+### 1.3 Perfil FF / FF Max
+- [ ] Perfil Rendimiento.
+- [ ] Perfil Equilibrado.
+- [ ] Perfil Batería.
+- [ ] Confirmación antes de aplicar.
+- [ ] Registro de cambios aplicados.
+
+### 1.4 Monitor y rollback
+- [ ] FPS/frame time en juego o overlay seguro.
+- [ ] RAM usada.
+- [ ] Temperatura.
+- [ ] Batería.
+- [ ] Comparativa antes/después.
+- [ ] Botón Restaurar.
+
+### 1.5 Shizuku
+- [ ] Detectar si Shizuku está instalado/activo.
+- [ ] Explicación clara al usuario.
+- [ ] Acciones seguras restringidas.
+- [ ] Fallback sin permisos avanzados.
+
+## Fase 1b - Funciones secundarias
+
+- [ ] Limpieza de caché segura.
+- [ ] Limitar apps en segundo plano.
+- [ ] Desactivar bloatware solo con lista blanca.
+- [ ] Cambiar refresh rate solo entre modos soportados.
+- [ ] Ajustes de animación UI.
+
+## Fase 2 - Evaluar con cuidado
+
+- [ ] Generador de sensibilidad como calculadora/recomendación.
+- [ ] Visor FPS en tiempo real.
+- [ ] Retícula: solo si pasa revisión de políticas del juego.
+- [ ] Perfiles por modelo real.
+
+## Fase 3 - iOS
+
+- [ ] App de guía/monitoreo/recomendaciones dentro de lo permitido por Apple.
+- [ ] No prometer optimización profunda del sistema.
+
+## Estado actual
+
+Fase 0 completada. Siguiente: crear esqueleto Android real desde Android Studio/VS Code.
