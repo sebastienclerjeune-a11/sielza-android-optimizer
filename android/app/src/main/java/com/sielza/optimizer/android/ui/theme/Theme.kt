@@ -5,6 +5,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
+/** Acento de advertencia del HUD (estado experimental o métrica en riesgo). */
+val SielzaWarning = Color(0xFFFFB020)
+
+/** Acento de éxito, alineado con `tertiary`. */
+val SielzaSuccess = Color(0xFFB6FF3B)
+
 private val SielzaColors = darkColorScheme(
     primary = Color(0xFF00E5FF),
     onPrimary = Color(0xFF001418),

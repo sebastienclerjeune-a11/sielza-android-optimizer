@@ -127,3 +127,22 @@ APK debug compilado después de la detección. Pendiente: prueba en dispositivo 
 - Overlay: bloqueado hasta revisión de políticas.
 
 **Límite:** no se modifica el juego, no se inyectan archivos y no se cambia la resolución.
+
+## Tanda 11 - HUD con gauges y chips + pipeline real de IAs (OpenCode)
+
+**Estado:** completada.
+
+**Hecho:**
+- `domain/HealthGauge.kt`: cálculo puro de RAM, batería y temperatura con tonos OK/WARN/DANGER/NEUTRAL y recorte 0..1.
+- `ui/components/MetricGauge.kt` y `StatusChip.kt`: componentes propuestos por Codex, adaptados con tonos, accesibilidad y sin animación en `MotionLevel.REDUCED`.
+- `MainActivity`: fila de 3 gauges reales y chips de estado en capacidades y plan.
+- Tests de `HealthGaugeCalculator` (9 casos).
+- Pipeline de IAs documentado en `docs/revisiones/REGISTRO_IA.md`.
+- Codex integrado; Gemma 4 y Goose ejecutados en local; Claude pendiente de login.
+
+**Pendiente:**
+- Ver el HUD en dispositivo real (gate G2).
+- Extender el movimiento reducido a más animaciones.
+- Mockup visual y música opcional de menú.
+
+**Límite:** los gauges son solo lectura; no aplican cambios al sistema ni al juego.

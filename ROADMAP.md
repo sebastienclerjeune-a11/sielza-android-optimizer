@@ -45,7 +45,9 @@
 - [x] Tema oscuro cian/violeta.
 - [x] Detección de gama LOW/MID/HIGH y nivel de movimiento.
 - [x] Recomendaciones de ajustes dentro del juego.
-- [ ] Aplicar movimiento reducido a las animaciones reales.
+- [x] HUD con gauges de RAM/batería/temperatura y chips de estado (Tanda 11).
+- [x] Movimiento reducido aplicado al gauge del HUD.
+- [ ] Extender el movimiento reducido al resto de animaciones.
 - [ ] Mockup antes del rediseño completo.
 - [ ] Música opcional de menú (licencia documentada).
 

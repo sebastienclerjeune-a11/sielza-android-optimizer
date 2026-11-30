@@ -44,11 +44,15 @@ import com.sielza.optimizer.android.domain.CapabilityEvaluator
 import com.sielza.optimizer.android.domain.DeviceTierEvaluator
 import com.sielza.optimizer.android.domain.GameSettingsAdvisor
 import com.sielza.optimizer.android.domain.HealthComparison
+import com.sielza.optimizer.android.domain.HealthGaugeCalculator
 import com.sielza.optimizer.android.domain.HealthMetrics
 import com.sielza.optimizer.android.domain.MetricDelta
 import com.sielza.optimizer.android.domain.MotionLevel
 import com.sielza.optimizer.android.domain.PerformanceTier
 import com.sielza.optimizer.android.domain.ProfilePlanner
+import com.sielza.optimizer.android.ui.components.MetricGauge
+import com.sielza.optimizer.android.ui.components.StatusChip
+import com.sielza.optimizer.android.ui.components.StatusState
 import com.sielza.optimizer.android.ui.theme.SielzaTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -203,6 +207,40 @@ private fun SielzaHomeScreen(
                 ?: "No disponible",
         )
 
+        Spacer(modifier = Modifier.height(12.dp))
+        val ramGauge = HealthGaugeCalculator.ram(health.availableMemoryMb, health.totalMemoryMb)
+        val batteryGauge = HealthGaugeCalculator.battery(health.batteryPercent, health.batteryCharging)
+        val temperatureGauge = HealthGaugeCalculator.temperature(health.batteryTemperatureC)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            MetricGauge(
+                fraction = ramGauge.fraction,
+                label = "RAM libre",
+                displayValue = ramGauge.displayValue,
+                tone = ramGauge.tone,
+                motionLevel = tierDecision.motionLevel,
+                modifier = Modifier.weight(1f),
+            )
+            MetricGauge(
+                fraction = batteryGauge.fraction,
+                label = "Batería",
+                displayValue = batteryGauge.displayValue,
+                tone = batteryGauge.tone,
+                motionLevel = tierDecision.motionLevel,
+                modifier = Modifier.weight(1f),
+            )
+            MetricGauge(
+                fraction = temperatureGauge.fraction,
+                label = "Temp.",
+                displayValue = temperatureGauge.displayValue,
+                tone = temperatureGauge.tone,
+                motionLevel = tierDecision.motionLevel,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
@@ -287,15 +325,42 @@ private fun SielzaHomeScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         capabilities.entries.forEach { (capability, availability) ->
-            val status = when (availability) {
-                is Availability.Available -> "disponible"
-                is Availability.Unavailable -> availability.reason
+            val available = availability is Availability.Available
+            val state = when {
+                available -> StatusState.AVAILABLE
+                capability == Capability.RESOLUCION_PANTALLA ||
+                    capability == Capability.FPS_JUEGO -> StatusState.BLOCKED
+                else -> StatusState.UNKNOWN
             }
-            Text(
-                text = "• ${capabilityLabel(capability)}: $status",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StatusChip(
+                    text = when (state) {
+                        StatusState.AVAILABLE -> "Disponible"
+                        StatusState.EXPERIMENTAL -> "Experimental"
+                        StatusState.BLOCKED -> "Bloqueado"
+                        StatusState.UNKNOWN -> "No disponible"
+                    },
+                    status = state,
+                )
+                Text(
+                    text = capabilityLabel(capability),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (availability is Availability.Unavailable) {
+                Text(
+                    text = "  ${availability.reason}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -305,17 +370,44 @@ private fun SielzaHomeScreen(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth(),
         )
-        Text(
-            text = "Incluidas: ${if (plan.isEmpty) "ninguna" else plan.included.joinToString { it.name }}",
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (plan.isEmpty) {
+            StatusChip(text = "Ninguna acción incluida", status = StatusState.UNKNOWN)
+        } else {
+            plan.included.forEach { action ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StatusChip(text = "Incluida", status = StatusState.AVAILABLE)
+                    Text(text = action.name, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
         if (plan.skipped.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
             Text("Omitidas:", style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
             plan.skipped.forEach { skipped ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StatusChip(text = "Omitida", status = StatusState.BLOCKED)
+                    Text(
+                        text = skipped.action.name,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Text(
-                    text = "• ${skipped.action.name}: ${skipped.reason}",
+                    text = "  ${skipped.reason}",
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
