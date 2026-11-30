@@ -79,14 +79,13 @@ Get-Content -Raw docs\revisiones\_prompt_antigravity_hud.md |
 Not logged in · Please run /login
 ```
 
-No se inventó su aporte. El login de escritorio **no comparte sesión** con el CLI. Claude Code requiere plan de Claude o créditos de API. Para activarlo, abrir una terminal y ejecutar:
+No se inventó su aporte. El login de escritorio **no comparte sesión** con el CLI. Claude Code requiere plan de Claude o créditos de API; el usuario eligió probar la **ruta de API/Console** (`claude auth login --console`), que factura por uso. Para activarlo, abrir una terminal y ejecutar:
 
 ```text
-claude
-/login
+claude auth login --console
 ```
 
-Después se puede repetir la tarea de diseño con:
+O, si prefiere API key, definir `ANTHROPIC_API_KEY` antes de ejecutar `claude`. Después se puede repetir la tarea de diseño con:
 
 ```powershell
 Get-Content -Raw docs\revisiones\_prompt_claude_hud.md | claude -p --output-format text

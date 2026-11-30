@@ -171,6 +171,6 @@ APK debug compilado después de la detección. Pendiente: prueba en dispositivo 
 **Pendiente:**
 - Captura real del HUD en teléfono (gate G2).
 - Copilot CLI sigue sin login de GitHub; no se le atribuye trabajo.
-- Claude CLI sigue sin sesión; requiere plan de pago o créditos de API.
+- Claude CLI sigue sin sesión. El usuario eligió probar la ruta de **Anthropic Console / API key** (facturación por uso) antes que una suscripción.
 
 **Límite:** no se ejecutó `wm size`, `wm density` ni ningún cambio del sistema.
