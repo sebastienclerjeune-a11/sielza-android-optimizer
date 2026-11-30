@@ -19,6 +19,7 @@ class DeviceDetector(private val context: Context) {
         activityManager.getMemoryInfo(memoryInfo)
 
         val refreshRates = readRefreshRates()
+        val displayMetrics = context.resources.displayMetrics
 
         return DeviceSnapshot(
             manufacturer = safeValue(Build.MANUFACTURER),
@@ -33,6 +34,9 @@ class DeviceDetector(private val context: Context) {
             memoryThresholdMb = bytesToMb(memoryInfo.threshold),
             lowMemory = memoryInfo.lowMemory,
             refreshRatesHz = refreshRates,
+            displayWidthPx = displayMetrics.widthPixels,
+            displayHeightPx = displayMetrics.heightPixels,
+            displayDensityDpi = displayMetrics.densityDpi,
             shizukuPackageInstalled = isPackageInstalled(SHIZUKU_PACKAGE),
             freeFireInstalled = isPackageInstalled(FREE_FIRE_PACKAGE),
             freeFireMaxInstalled = isPackageInstalled(FREE_FIRE_MAX_PACKAGE),

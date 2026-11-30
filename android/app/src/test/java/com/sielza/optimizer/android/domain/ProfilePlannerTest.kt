@@ -23,8 +23,8 @@ class ProfilePlannerTest {
         assertEquals(listOf("A01", "A02"), plan.included.map { it.id })
         assertFalse(plan.isEmpty)
         assertEquals(
-            listOf("A03", "A04", "A05"),
-            plan.skipped.map { it.action.id },
+            setOf("A03", "A04", "A05", "A07"),
+            plan.skipped.map { it.action.id }.toSet(),
         )
         assertTrue(
             plan.skipped.first { it.action.id == "A03" }

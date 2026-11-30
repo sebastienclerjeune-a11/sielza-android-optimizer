@@ -19,6 +19,7 @@ object CapabilityMapper {
         apiLevel = snapshot.apiLevel,
         totalMemoryMb = snapshot.totalMemoryMb,
         refreshRatesHz = snapshot.refreshRatesHz,
+        displayResolutionKnown = snapshot.displayWidthPx > 0 && snapshot.displayHeightPx > 0,
         shizukuReady = shizukuReady,
         notificationPolicyAccessGranted = notificationPolicyAccessGranted,
         thermalApiAvailable = health?.hasThermalApi == true && health.thermalStatus != null,

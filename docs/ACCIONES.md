@@ -91,6 +91,19 @@ Toda acción debe tener:
 - **Reversión:** imposible recuperar caché borrada; por eso no entra al MVP.
 - **Rollback:** no apto sin confirmación explícita.
 
+## A07 - Cambio de resolución/densidad (experimental)
+
+- **Estado:** experimental; **bloqueado** hasta tener rollback probado y revisión de políticas.
+- **Qué cambia:** el tamaño lógico de pantalla y/o la densidad mediante `wm size` / `wm density` con Shizuku/ADB. No cambia la resolución física del panel.
+- **Por qué ayuda:** una resolución menor puede reducir carga gráfica y calor. **No garantiza más FPS** y puede empeorar la legibilidad.
+- **Permisos:** Shizuku/ADB, confirmación explícita del usuario y mecanismo de recuperación.
+- **Compatibilidad:** solo presets dentro de límites seguros; depende del fabricante y de la versión de Android.
+- **Riesgo:** alto. Una resolución o densidad incorrecta puede dejar la interfaz ilegible o inutilizable.
+- **Medición:** resolución activa reportada por el sistema, legibilidad, temperatura, batería y frame time si está disponible.
+- **Reversión:** `wm size reset` y `wm density reset`; botón de emergencia y comando ADB documentado.
+- **Rollback:** obligatorio. Debe existir cuenta atrás con auto-reversión antes de habilitarlo.
+- **Modo “estirado”:** aspect ratio distinto del nativo. Puede deformar o dejar barras, depende del OEM/juego, y puede considerarse ventaja competitiva. **Bloqueado** hasta revisión de términos del juego.
+
 ---
 
 ## Funciones descartadas

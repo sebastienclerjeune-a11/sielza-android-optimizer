@@ -6,6 +6,7 @@ import com.sielza.optimizer.android.domain.Capability.FPS_JUEGO
 import com.sielza.optimizer.android.domain.Capability.MONITOR_SALUD
 import com.sielza.optimizer.android.domain.Capability.PERFILES_JUEGO
 import com.sielza.optimizer.android.domain.Capability.REFRESH_RATE
+import com.sielza.optimizer.android.domain.Capability.RESOLUCION_PANTALLA
 import com.sielza.optimizer.android.domain.Capability.SHIZUKU
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -103,6 +104,40 @@ class CapabilityEvaluatorTest {
             listOf(MONITOR_SALUD),
             capabilities.availableCapabilities(),
         )
+    }
+
+    @Test
+    fun resolutionChange_requiresShizukuAndKnownDisplay() {
+        val withoutShizuku = CapabilityEvaluator.evaluate(
+            DeviceCapabilitiesInput(
+                apiLevel = 33,
+                totalMemoryMb = 4_000,
+                displayResolutionKnown = true,
+            )
+        )
+        assertFalse(withoutShizuku.isAvailable(RESOLUCION_PANTALLA))
+        assertTrue(withoutShizuku.reason(RESOLUCION_PANTALLA)!!.contains("Shizuku"))
+
+        val withShizuku = CapabilityEvaluator.evaluate(
+            DeviceCapabilitiesInput(
+                apiLevel = 33,
+                totalMemoryMb = 4_000,
+                displayResolutionKnown = true,
+                shizukuReady = true,
+            )
+        )
+        assertTrue(withShizuku.isAvailable(RESOLUCION_PANTALLA))
+
+        val unknownDisplay = CapabilityEvaluator.evaluate(
+            DeviceCapabilitiesInput(
+                apiLevel = 33,
+                totalMemoryMb = 4_000,
+                displayResolutionKnown = false,
+                shizukuReady = true,
+            )
+        )
+        assertFalse(unknownDisplay.isAvailable(RESOLUCION_PANTALLA))
+        assertTrue(unknownDisplay.reason(RESOLUCION_PANTALLA)!!.contains("resolución"))
     }
 
     @Test

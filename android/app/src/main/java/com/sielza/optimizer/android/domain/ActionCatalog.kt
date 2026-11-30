@@ -60,6 +60,23 @@ object ActionCatalog {
             capability = Capability.REFRESH_RATE,
         ),
         ActionDefinition(
+            id = "A07",
+            name = "Cambio de resolución/densidad (experimental)",
+            whatChanges = "Modifica el tamaño lógico de pantalla y/o la densidad mediante Shizuku/ADB.",
+            whyItHelps = "Puede reducir carga gráfica y calor; no garantiza más FPS.",
+            permissions = listOf(
+                "Shizuku/ADB",
+                "Confirmación explícita del usuario",
+                "Rollback automático y comando de recuperación",
+            ),
+            compatibility = "Solo dentro de límites seguros; el modo estirado queda bloqueado hasta revisión de políticas.",
+            risk = Risk.ALTO,
+            metricToWatch = "Resolución activa, legibilidad, temperatura y frame time si está disponible.",
+            revert = "Restaurar tamaño y densidad originales; botón de emergencia y comando ADB documentado.",
+            status = ActionStatus.EXPERIMENTAL,
+            capability = Capability.RESOLUCION_PANTALLA,
+        ),
+        ActionDefinition(
             id = "A05",
             name = "FPS/frame time del juego (estimado)",
             whatChanges = "No cambia ajustes; intenta medir rendimiento del juego.",

@@ -61,6 +61,7 @@
 - [ ] Limitar apps en segundo plano.
 - [ ] Desactivar bloatware solo con lista blanca.
 - [ ] Cambiar refresh rate solo entre modos soportados.
+- [ ] Cambiar resolución/densidad (experimental; Shizuku + rollback obligatorio; modo estirado bloqueado).
 - [ ] Ajustes de animación UI.
 
 ## Fase 2 - Evaluar con cuidado

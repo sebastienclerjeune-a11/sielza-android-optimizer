@@ -88,3 +88,23 @@ APK debug compilado después de la detección. Pendiente: prueba en dispositivo 
 **Pruebas:** 16 tests JVM pasados y `assembleDebug` correcto.
 
 **Pendiente:** probar en dispositivo real (gate G2) y verificar las APIs térmicas por fabricante.
+
+## Tanda 9 - Rollback robusto y resolución experimental (OpenCode)
+
+**Estado:** en progreso (solo catálogo, detección y bloqueo; **no se ejecutan cambios**).
+
+**Hecho:**
+- Detección de resolución y densidad de pantalla.
+- Capacidad `RESOLUCION_PANTALLA` que exige Shizuku y resolución conocida.
+- Acción A07 en `docs/ACCIONES.md` y `ActionCatalog`.
+- Tests de que A07 no está disponible sin Shizuku.
+- El modo “estirado” queda bloqueado hasta revisión de políticas.
+
+**Pendiente antes de ejecutar `wm size` / `wm density`:**
+- Diario persistente con valor previo y valor aplicado.
+- Verificación posterior leyendo el valor real.
+- Auto-reversión con cuenta atrás y botón de emergencia.
+- Integración real de Shizuku y prueba en dispositivo físico.
+- Revisión de términos del juego para el modo estirado.
+
+**Límite:** la app solo muestra A07 como omitida; no modifica la pantalla.

@@ -57,6 +57,16 @@ object CapabilityEvaluator {
             else -> Available
         }
 
+        val resolution = when {
+            input.apiLevel < 24 ->
+                Unavailable("El cambio de resolución requiere Android 7 (API 24) o superior.")
+            !input.displayResolutionKnown ->
+                Unavailable("No se pudo leer la resolución física de la pantalla.")
+            !input.shizukuReady ->
+                Unavailable("El cambio de resolución requiere Shizuku activo.")
+            else -> Available
+        }
+
         val gameFps = when {
             !input.gameFpsSpikeValidated ->
                 Unavailable("Pendiente de spike técnico; no se habilita sin validar en dispositivo real.")
@@ -78,6 +88,7 @@ object CapabilityEvaluator {
                 Capability.SHIZUKU to shizuku,
                 Capability.ANIMACIONES_SISTEMA to animations,
                 Capability.REFRESH_RATE to refreshRate,
+                Capability.RESOLUCION_PANTALLA to resolution,
                 Capability.FPS_JUEGO to gameFps,
                 Capability.PERFILES_JUEGO to gameProfiles,
             )

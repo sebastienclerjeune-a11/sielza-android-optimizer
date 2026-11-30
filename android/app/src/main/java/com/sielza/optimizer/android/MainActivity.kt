@@ -156,6 +156,8 @@ private fun SielzaHomeScreen(
                 snapshot.refreshRatesHz.joinToString(", ") { "${it} Hz" }
             },
         )
+        InfoRow("Resolución", "${snapshot.displayWidthPx} x ${snapshot.displayHeightPx} px")
+        InfoRow("Densidad", "${snapshot.displayDensityDpi} dpi")
         InfoRow("Paquete Shizuku", if (snapshot.shizukuPackageInstalled) "Detectado" else "No detectado")
         InfoRow("Free Fire", if (snapshot.freeFireInstalled) "Instalado" else "No detectado")
         InfoRow("Free Fire Max", if (snapshot.freeFireMaxInstalled) "Instalado" else "No detectado")
@@ -393,6 +395,7 @@ private fun capabilityLabel(capability: Capability): String = when (capability) 
     Capability.DND -> "Modo no disturbar"
     Capability.ANIMACIONES_SISTEMA -> "Animaciones del sistema"
     Capability.REFRESH_RATE -> "Tasa de refresco"
+    Capability.RESOLUCION_PANTALLA -> "Resolución de pantalla (experimental)"
     Capability.FPS_JUEGO -> "FPS del juego (experimental)"
     Capability.PERFILES_JUEGO -> "Perfiles de juego"
     Capability.SHIZUKU -> "Shizuku"
