@@ -28,19 +28,19 @@
 - [x] Pantalla de diagnóstico en Compose.
 
 ### 1.3 Perfil FF / FF Max
-- [ ] Perfil Rendimiento.
-- [ ] Perfil Equilibrado.
-- [ ] Perfil Batería.
-- [ ] Confirmación antes de aplicar.
-- [ ] Registro de cambios aplicados.
+- [x] Perfil Rendimiento.
+- [x] Perfil Equilibrado.
+- [x] Perfil Batería.
+- [x] Confirmación antes de aplicar (base: botón “Registrar perfil” con explicación previa).
+- [x] Registro de cambios aplicados (base: historial local; aún sin cambios reales del sistema).
 
 ### 1.4 Monitor y rollback
 - [ ] FPS/frame time en juego o overlay seguro.
-- [ ] RAM usada.
+- [x] RAM usada.
 - [ ] Temperatura.
 - [ ] Batería.
 - [ ] Comparativa antes/después.
-- [ ] Botón Restaurar.
+- [x] Botón Restaurar (base: marca último cambio como pendiente; restauración real pendiente).
 
 ### 1.5 Shizuku
 - [ ] Detectar si Shizuku está instalado/activo.
