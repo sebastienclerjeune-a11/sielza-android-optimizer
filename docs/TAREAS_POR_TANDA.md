@@ -361,6 +361,6 @@ Del género se copió **solo el lenguaje visual** (oscuro, neón, anillo, tarjet
 - Capturas y dumps en `docs/evidencia/t17*.png|xml`.
 
 **Limitaciones de esta tanda:**
-- No se pudo verificar la pestaña Juegos con Free Fire: BlueStacks (Pie64) quedó con 0 servicios binder tras reiniciar y no acepta `pm`/`wm`/`input`. Se validó el estado vacío en el teléfono; los perfiles con juego ya se probaron en la Tanda 15.
+- La pestaña Juegos se validó con Free Fire **simulado en un build de prueba** (3 modos, píldoras, riesgos y cambios renderizan sin crash); después se reinstaló el APK real y quedó en estado vacío. Falta la prueba con el juego realmente instalado: BlueStacks (Pie64) quedó con 0 servicios binder tras reiniciar y no acepta `pm`/`wm`/`input`.
 - La app sigue **sin aplicar cambios** al sistema: solo mide y registra.
 - Gate G2 sigue en 1 de 3 teléfonos físicos.
