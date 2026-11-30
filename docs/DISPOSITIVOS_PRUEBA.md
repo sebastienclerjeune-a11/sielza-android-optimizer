@@ -79,6 +79,41 @@ No inventar modelos. Completar con los dispositivos reales disponibles antes de 
 - No hay Free Fire ni Shizuku, así que no se probaron perfiles ni acciones avanzadas.
 - La resolución/densidad ya venía con override; la app solo la detectó, no la modificó.
 
+### Emulador extra — BlueStacks MSI (2026-11-30)
+
+**No cuenta para el gate G2**, que exige teléfonos físicos. Se usó para probar perfiles y compatibilidad con Android antiguo.
+
+| Campo | Valor real |
+|---|---|
+| Modelo emulado | SM-G998B (device `p3s`) |
+| Android / API | 9 / 28 |
+| RAM total | 7.965 MB |
+| Pantalla / densidad | 1920 x 1080 px, 240 dpi |
+| Batería | 100 %, sin carga |
+| Temperatura | 25,0 °C |
+| Free Fire | **Instalado** (`com.dts.freefireth`) |
+| Shizuku / Google Play | No |
+| Conexión | `adb connect 127.0.0.1:5556` |
+| Versión instalada | 0.1.0 |
+
+**Qué se verificó:**
+- La app funciona en Android 9 (API 28), por debajo del foco 13–15 del MVP.
+- Detectó Free Fire y mostró los perfiles **Rendimiento**, **Equilibrado** y **Batería**.
+- “Registrar previsto” guardó el registro sin aplicar cambios reales.
+- “Marcar último cambio para restaurar” actualizó el estado a **PENDIENTE DE RESTAURACIÓN MANUAL**.
+- La fila de 3 gauges se adapta a una pantalla ancha de 1920 px sin romperse.
+- Sin `FATAL EXCEPTION` ni ANR.
+
+**Bug encontrado y corregido:**
+- Antes, marcar restauración **duplicaba** el registro en el historial.
+- Ahora `RollbackHistory.upsert` reemplaza el registro con el mismo id.
+- Se separó la serialización pura en `RollbackCodec` y se añadieron 5 tests JVM.
+- Evidencia antes/después: `sielza_emu_restore.xml` y `sielza_emu_final.xml`.
+
+**Limitaciones:**
+- Es un emulador; no representa térmica, batería ni rendimiento de un teléfono real.
+- No se probaron acciones de Shizuku ni cambios de resolución.
+
 ### Pendiente de pruebas reales
 
 - Completar al menos 3 dispositivos de familias distintas.

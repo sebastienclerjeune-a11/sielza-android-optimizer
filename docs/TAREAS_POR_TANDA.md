@@ -233,3 +233,36 @@ APK debug compilado después de la detección. Pendiente: prueba en dispositivo 
 - Probar con Free Fire instalado.
 - Revisar la fila de gauges con fuente ampliada.
 - No se habilitan Shizuku, resolución ni cambios reales todavía.
+
+## Tanda 15 - Prueba en emulador con Free Fire y fix de historial duplicado (OpenCode)
+
+**Estado:** completada. El emulador **no cuenta** para el gate G2.
+
+**Dispositivo:**
+- BlueStacks MSI emulando SM-G998B, Android 9 / API 28, 7.965 MB RAM.
+- Pantalla 1920x1080, 240 dpi.
+- Free Fire instalado; sin Shizuku ni Google Play.
+- Conexión: `adb connect 127.0.0.1:5556`.
+
+**Verificado:**
+- La app arranca y se ve bien en Android 9.
+- Detecta Free Fire y muestra los perfiles Rendimiento, Equilibrado y Batería.
+- “Registrar previsto” guarda el registro sin cambios reales.
+- “Marcar último cambio para restaurar” cambia el estado a PENDIENTE.
+- La fila de 3 gauges aguanta una pantalla de 1920 px.
+- Sin crashes ni ANR.
+
+**Bug real encontrado:**
+- Marcar restauración **duplicaba** el registro en el historial: quedaba uno “REGISTRADO” y otro “PENDIENTE”.
+- Causa: `RollbackStore.save` siempre prependía, incluso con el mismo id.
+
+**Corrección:**
+- `RollbackCodec`: serialización pura y testeable.
+- `RollbackHistory.upsert`: reemplaza por id y conserva el orden.
+- `RollbackStore` usa ambos.
+- 5 tests nuevos de codec/upsert.
+- Verificado en el emulador: queda **un solo registro** con estado PENDIENTE.
+
+**Pendiente:**
+- Repetir la prueba en teléfonos físicos.
+- Implementar la restauración real cuando exista algo que restaurar.

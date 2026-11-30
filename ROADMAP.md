@@ -61,6 +61,7 @@
 - [x] Comparativa antes/después con tolerancias (nivel 1).
 - [ ] FPS/frame time en juego o overlay seguro (experimental, requiere spike).
 - [x] Botón Restaurar (base: marca último cambio como pendiente; restauración real pendiente).
+- [x] Historial de rollback actualiza por id en vez de duplicar registros (Tanda 15).
 
 ### 1.5 Shizuku
 - [ ] Detectar si Shizuku está instalado/activo.
@@ -102,3 +103,5 @@ Tanda 12: el HUD fue revisado por Antigravity CLI (cuenta personal verificada) y
 Tanda 13: Copilot CLI quedó autenticado con `copilot login --device-code` y revisó el código en solo lectura. Se adoptaron sus avisos de claridad (“Última lectura”, “Soportado”, “Preparada”, “Registrar previsto”) y una guardia `isFinite()` en temperatura con test nuevo. Claude CLI sigue fuera: Console pide crédito y no se le atribuye trabajo.
 
 Tanda 14: primera prueba en teléfono real (I16 Pro Max, Android 12, 3.845 MB RAM). El HUD coincidió con las métricas del sistema, la medición antes/después funcionó y no hubo crashes. Se corrigió el texto térmico (“Sin estrés” en vez de “0,0 nivel”). Gate G2 sigue en 1 de 3 dispositivos; sin Free Fire ni Shizuku en este equipo, no se habilitan acciones reales.
+
+Tanda 15: prueba extra en BlueStacks MSI (Android 9, Free Fire instalado). Se validaron perfiles y registro, y se corrigió un bug real: marcar restauración duplicaba el historial. Ahora `RollbackCodec` + `RollbackHistory.upsert` actualizan por id. El emulador no cuenta para el gate G2.
