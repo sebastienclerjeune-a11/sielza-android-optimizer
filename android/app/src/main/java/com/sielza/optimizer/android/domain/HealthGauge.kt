@@ -49,7 +49,9 @@ object HealthGaugeCalculator {
     }
 
     fun temperature(celsius: Float?): GaugeReading {
-        if (celsius == null) return GaugeReading(0f, "N/D", GaugeTone.NEUTRAL)
+        if (celsius == null || !celsius.isFinite()) {
+            return GaugeReading(0f, "N/D", GaugeTone.NEUTRAL)
+        }
         // Rango visual 20..60 °C. Fuera de rango se recorta, no se inventa.
         val fraction = ((celsius - 20f) / 40f).coerceIn(0f, 1f)
         val tone = when {

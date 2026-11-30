@@ -48,6 +48,7 @@
 - [x] HUD con gauges de RAM/batería/temperatura y chips de estado (Tanda 11).
 - [x] Movimiento reducido aplicado al gauge del HUD.
 - [x] Revisión real de HUD con Antigravity CLI y compactación a tarjeta `HudMetricsPanel` (Tanda 12).
+- [x] Revisión de código real con GitHub Copilot CLI y aclaraciones de estado (Tanda 13).
 - [ ] Extender el movimiento reducido al resto de animaciones.
 - [ ] Mockup antes del rediseño completo.
 - [ ] Música opcional de menú (licencia documentada).
@@ -96,3 +97,5 @@ Claude Tanda 1 fue integrada en `docs/revisiones/CLAUDE_TANDA1.md`. Antes de acc
 Dominio/capacidades (Tanda 7) y monitor de salud nivel 1 (Tanda 8) completados, sin cambios al dispositivo. Siguiente fase recomendada: rollback robusto con diario, verificación y recuperación antes de Shizuku o perfiles reales.
 
 Tanda 12: el HUD fue revisado por Antigravity CLI (cuenta personal verificada) y compactado; los gauges quedaron sobre el pliegue, con estados experimentales correctos y sin instanciar animación en gama baja. Build y 31 tests JVM en verde. Sigue pendiente la captura en teléfono real y el login de Copilot/Claude CLI.
+
+Tanda 13: Copilot CLI quedó autenticado con `copilot login --device-code` y revisó el código en solo lectura. Se adoptaron sus avisos de claridad (“Última lectura”, “Soportado”, “Preparada”, “Registrar previsto”) y una guardia `isFinite()` en temperatura con test nuevo. Claude CLI sigue fuera: Console pide crédito y no se le atribuye trabajo.

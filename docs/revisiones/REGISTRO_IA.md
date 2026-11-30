@@ -12,7 +12,7 @@ No se atribuye trabajo a una IA que no respondió.
 | LM Studio (Gemma) | `google/gemma-4-e4b` local | Revisión de políticas y UX | `docs/revisiones/GEMMA_REVISION.md` | ✅ usada como revisión |
 | Goose | 1.59.0 · Qwen2.5-3B-Instruct Q8 local | Checklist de publicación | `docs/revisiones/GOOSE_CHECKLIST.md` | ⚠️ parcial (modelo 3B, contexto 4.7k) |
 | Claude Code | 2.1.312 | Sistema de diseño HUD | — | ❌ sin sesión; requiere plan de pago o créditos API |
-| GitHub Copilot CLI | 1.0.117 | Revisión de código del HUD | — | ❌ instalado, sin login de GitHub |
+| GitHub Copilot CLI | 1.0.117 · cuenta `sebastienclerjeune-a11` | Revisión de código del HUD | `docs/revisiones/COPILOT_HUD.md` | ✅ usada e integrada |
 | OpenCode | — | Integración, tests, build y documentación | este archivo | ✅ |
 
 ## Codex CLI
@@ -94,10 +94,19 @@ Get-Content -Raw docs\revisiones\_prompt_claude_hud.md | claude -p --output-form
 ## GitHub Copilot CLI
 
 - Instalado con `winget install --id GitHub.Copilot -e` (versión 1.0.117).
-- `copilot -p` devolvió: `Error: No authentication information found`.
-- `gh auth status` confirma que no hay sesión de GitHub. El login de VS Code Copilot Chat **no** se comparte con el CLI.
-- Requiere suscripción de Copilot y ejecutar `gh auth login --web` o `/login` dentro de `copilot`.
-- No se le atribuye ninguna revisión de código hasta completar ese login.
+- El login de VS Code Copilot Chat **no** se comparte con el CLI.
+- `gh auth login` falló con error de conexión a `github.com` (timeout TLS), aunque la red y `curl` sí funcionaban.
+- La vía que funcionó fue el login propio de Copilot:
+
+```powershell
+copilot login --device-code
+```
+
+- Se autorizó en `https://github.com/login/device` con la cuenta `sebastienclerjeune-a11`.
+- Prueba real: `copilot -p "Responde solo: OK"` → `OK`.
+- Revisión real hecha en modo solo lectura sobre `MainActivity.kt`, `MetricGauge.kt`, `StatusChip.kt`, `HealthGauge.kt` y `PerformanceTier.kt`.
+- Salida: `docs/revisiones/COPILOT_HUD.md`.
+- Aportes adoptados: “Última lectura” en vez de “Métricas en vivo”, chips “Soportado”/“Preparada”, botón “Registrar previsto”, aclaración de reversión manual y guardia `isFinite()` en temperatura.
 
 ## Reproducir el pipeline
 
@@ -116,4 +125,8 @@ Get-Content -Raw docs\revisiones\_prompt_goose_politicas.md | goose run -i -
 Get-Content -Raw docs\revisiones\_prompt_antigravity_hud.md |
   & "$env:LOCALAPPDATA\agy\bin\agy.exe" --mode plan --output-format text |
   Out-File -Encoding utf8 docs\revisiones\ANTIGRAVITY_HUD.md
+
+# GitHub Copilot CLI (requiere copilot login --device-code una vez)
+$p = Get-Content -Raw docs\revisiones\_prompt_copilot_hud.md
+copilot -p $p | Out-File -Encoding utf8 docs\revisiones\COPILOT_HUD.md
 ```

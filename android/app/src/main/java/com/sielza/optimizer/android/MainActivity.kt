@@ -311,7 +311,7 @@ private fun SielzaHomeScreen(
             ) {
                 StatusChip(
                     text = when (state) {
-                        StatusState.AVAILABLE -> "Disponible"
+                        StatusState.AVAILABLE -> "Soportado"
                         StatusState.EXPERIMENTAL -> "Experimental"
                         StatusState.BLOCKED -> "Bloqueado"
                         StatusState.UNKNOWN -> "No disponible"
@@ -351,7 +351,7 @@ private fun SielzaHomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    StatusChip(text = "Incluida", status = StatusState.AVAILABLE)
+                    StatusChip(text = "Preparada", status = StatusState.AVAILABLE)
                     Text(text = action.name, style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -516,7 +516,7 @@ private fun HudMetricsPanel(health: HealthSnapshot, motionLevel: MotionLevel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "MÉTRICAS EN VIVO",
+                    text = "ÚLTIMA LECTURA",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -596,13 +596,18 @@ private fun ProfileCard(profile: PerformanceProfile, onApply: () -> Unit) {
         Text(profile.summary, style = MaterialTheme.typography.bodySmall)
         Text("Riesgo: ${profile.risk}", style = MaterialTheme.typography.bodySmall)
         Text("Requiere Shizuku: ${if (profile.requiresShizuku) "sí" else "no"}", style = MaterialTheme.typography.bodySmall)
-        Text("Reversible: ${if (profile.reversible) "sí" else "no"}", style = MaterialTheme.typography.bodySmall)
+        Text("Reversión: ${if (profile.reversible) "manual prevista" else "no prevista"}", style = MaterialTheme.typography.bodySmall)
         Text("Cambios previstos:", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
         profile.changes.forEach { change ->
             Text("• $change", style = MaterialTheme.typography.bodySmall)
         }
+        Text(
+            text = "Solo registra la intención; no aplica cambios.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Button(onClick = onApply, modifier = Modifier.fillMaxWidth()) {
-            Text("Registrar perfil")
+            Text("Registrar previsto")
         }
     }
 }

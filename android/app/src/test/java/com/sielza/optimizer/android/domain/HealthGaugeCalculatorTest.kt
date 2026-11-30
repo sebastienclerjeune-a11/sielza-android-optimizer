@@ -76,4 +76,15 @@ class HealthGaugeCalculatorTest {
         assertEquals(GaugeTone.NEUTRAL, reading.tone)
         assertEquals("N/D", reading.displayValue)
     }
+
+    @Test
+    fun temperature_noFinita_noRompeElGauge() {
+        listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY).forEach { value ->
+            val reading = HealthGaugeCalculator.temperature(value)
+
+            assertEquals(GaugeTone.NEUTRAL, reading.tone)
+            assertEquals("N/D", reading.displayValue)
+            assertTrue(reading.fraction.isFinite())
+        }
+    }
 }

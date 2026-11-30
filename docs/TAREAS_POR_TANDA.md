@@ -170,7 +170,35 @@ APK debug compilado después de la detección. Pendiente: prueba en dispositivo 
 
 **Pendiente:**
 - Captura real del HUD en teléfono (gate G2).
-- Copilot CLI sigue sin login de GitHub; no se le atribuye trabajo.
-- Claude CLI sigue sin sesión. El usuario eligió probar la ruta de **Anthropic Console / API key** (facturación por uso) antes que una suscripción.
+- Claude CLI sigue sin sesión. Console pide crédito/pago, así que queda fuera mientras la cuenta no tenga plan Pro/Max o crédito de API.
 
 **Límite:** no se ejecutó `wm size`, `wm density` ni ningún cambio del sistema.
+
+## Tanda 13 - Revisión real de Copilot CLI y aclaraciones de estado (OpenCode)
+
+**Estado:** completada (código y docs); pendiente dispositivo real.
+
+**Login que funcionó:**
+- `gh auth login --web` falló con timeout TLS contra GitHub.
+- `copilot login --device-code` sí funcionó; cuenta `sebastienclerjeune-a11`.
+- `copilot -p "Responde solo: OK"` → `OK`.
+
+**Revisión real:**
+- Copilot leyó en solo lectura `MainActivity.kt`, `MetricGauge.kt`, `StatusChip.kt`, `HealthGauge.kt` y `PerformanceTier.kt`.
+- Salida guardada en `docs/revisiones/COPILOT_HUD.md`.
+- Confirmó que `REDUCED` no crea animación y que los `Canvas` son baratos.
+
+**Cambios adoptados:**
+- “MÉTRICAS EN VIVO” → “ÚLTIMA LECTURA” (solo se refresca al pulsar Actualizar).
+- Chip de capacidad “Disponible” → “Soportado”.
+- Plan “Incluida” → “Preparada”.
+- Perfil: “Reversión: manual prevista/no prevista”, botón “Registrar previsto” y aviso “Solo registra la intención; no aplica cambios.”
+- `HealthGauge.temperature` rechaza `NaN` e infinitos; nuevo test `temperature_noFinita_noRompeElGauge`.
+
+**Pruebas:**
+- `gradlew testDebugUnitTest assembleDebug` → BUILD SUCCESSFUL.
+- 32 tests JVM pasando.
+
+**Pendiente:**
+- Verificar en teléfono si la fila de 3 gauges aguanta fuente ampliada.
+- Claude sigue sin sesión; no se le atribuye trabajo.
