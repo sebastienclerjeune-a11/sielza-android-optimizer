@@ -48,6 +48,25 @@ object HealthGaugeCalculator {
         return GaugeReading(clamped / 100f, text, tone)
     }
 
+    /**
+     * Espacio interno libre. No es RAM: se usa para avisar de que al juego le cuesta
+     * actualizarse o guardar datos, no para prometer rendimiento.
+     */
+    fun storage(freeMb: Long, totalMb: Long): GaugeReading {
+        if (totalMb <= 0L || freeMb < 0L) return GaugeReading(0f, "N/D", GaugeTone.NEUTRAL)
+        val fraction = (freeMb.toFloat() / totalMb.toFloat()).coerceIn(0f, 1f)
+        val tone = when {
+            fraction < 0.05f -> GaugeTone.DANGER
+            fraction < 0.12f -> GaugeTone.WARN
+            else -> GaugeTone.OK
+        }
+        return GaugeReading(
+            fraction = fraction,
+            displayValue = String.format(Locale.getDefault(), "%.1f GB", freeMb / 1024.0),
+            tone = tone,
+        )
+    }
+
     fun temperature(celsius: Float?): GaugeReading {
         if (celsius == null || !celsius.isFinite()) {
             return GaugeReading(0f, "N/D", GaugeTone.NEUTRAL)

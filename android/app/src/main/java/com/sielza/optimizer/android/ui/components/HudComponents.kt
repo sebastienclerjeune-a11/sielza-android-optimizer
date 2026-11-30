@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +39,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.cos
+import kotlin.math.sin
 import com.sielza.optimizer.android.domain.MotionLevel
 import com.sielza.optimizer.android.ui.theme.SielzaBg
 import com.sielza.optimizer.android.ui.theme.SielzaMuted
@@ -147,6 +151,62 @@ fun GradientButton(
     }
 }
 
+/**
+ * Botón principal grande del HUD, con halo detrás.
+ * La etiqueta siempre describe algo que la app hace de verdad; no existe "BOOST".
+ */
+@Composable
+fun PrimaryCta(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(horizontal = 5.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            SielzaPrimary.copy(alpha = 0.22f),
+                            SielzaSecondary.copy(alpha = 0.22f),
+                        ),
+                    ),
+                ),
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Brush.horizontalGradient(listOf(SielzaPrimary, SielzaSecondary)))
+                .clickable(onClick = onClick)
+                .padding(vertical = 14.dp, horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = text,
+                color = Color(0xFF041014),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 0.6.sp,
+                textAlign = TextAlign.Center,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    color = Color(0xCC041014),
+                    style = MaterialTheme.typography.labelSmall,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
 /** Botón secundario con borde neón. */
 @Composable
 fun OutlineHudButton(
@@ -205,7 +265,11 @@ fun SectionHeader(title: String, subtitle: String? = null) {
     }
 }
 
-/** Anillo grande central con valor en monoespaciada. */
+/**
+ * Anillo grande central del HUD.
+ * `centerValue` debe ser una cifra real; `centerLabel` dice qué es; el subvalor
+ * añade contexto (por ejemplo "1,8 / 3,0 GB") para que el arco no parezca una nota.
+ */
 @Composable
 fun HeroRing(
     fraction: Float,
@@ -214,7 +278,8 @@ fun HeroRing(
     tone: Color,
     motionLevel: MotionLevel,
     modifier: Modifier = Modifier,
-    ringSize: Int = 168,
+    centerSubLabel: String? = null,
+    ringSize: Int = 184,
 ) {
     val target = fraction.coerceIn(0f, 1f)
     val progress = if (motionLevel == MotionLevel.REDUCED) {
@@ -230,9 +295,29 @@ fun HeroRing(
     Box(modifier = modifier.size(ringSize.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 13.dp.toPx()
-            val inset = stroke / 2f + 6.dp.toPx()
+            val inset = stroke / 2f + 10.dp.toPx()
             val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
             val topLeft = Offset(inset, inset)
+            val radius = arcSize.width / 2f
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val center = Offset(cx, cy)
+
+            // Marcas del riel: cada 9° de los 270° útiles. Solo decorativas.
+            val tickCount = 30
+            for (i in 0..tickCount) {
+                val angle = Math.toRadians((135.0 + 270.0 * i / tickCount))
+                val major = i % 5 == 0
+                val outer = radius + stroke / 2f + 2.dp.toPx()
+                val inner = outer - (if (major) 7.dp.toPx() else 4.dp.toPx())
+                drawLine(
+                    color = Color.White.copy(alpha = if (major) 0.20f else 0.09f),
+                    start = Offset(cx + cos(angle).toFloat() * inner, cy + sin(angle).toFloat() * inner),
+                    end = Offset(cx + cos(angle).toFloat() * outer, cy + sin(angle).toFloat() * outer),
+                    strokeWidth = if (major) 1.6f else 1f,
+                )
+            }
+
             drawArc(
                 color = SielzaSurfaceHigh,
                 startAngle = 135f,
@@ -244,7 +329,7 @@ fun HeroRing(
             )
             if (progress > 0f) {
                 drawArc(
-                    color = tone.copy(alpha = 0.22f),
+                    color = tone.copy(alpha = 0.20f),
                     startAngle = 135f,
                     sweepAngle = 270f * progress,
                     useCenter = false,
@@ -253,7 +338,10 @@ fun HeroRing(
                     style = Stroke(width = stroke + 9.dp.toPx(), cap = StrokeCap.Round),
                 )
                 drawArc(
-                    color = tone,
+                    brush = Brush.sweepGradient(
+                        colors = listOf(SielzaPrimary, SielzaSecondary, SielzaPrimary),
+                        center = center,
+                    ),
                     startAngle = 135f,
                     sweepAngle = 270f * progress,
                     useCenter = false,
@@ -269,24 +357,35 @@ fun HeroRing(
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace,
-                color = tone,
+                color = SielzaText,
             )
             Text(
                 text = centerLabel,
                 style = MaterialTheme.typography.labelMedium,
                 color = SielzaMuted,
             )
+            if (centerSubLabel != null) {
+                Text(
+                    text = centerSubLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SielzaPrimary,
+                )
+            }
         }
     }
 }
 
-/** Métrica compacta (batería / temperatura) en una tarjeta pequeña. */
+/**
+ * Métrica compacta (batería / temperatura / almacenamiento) en una tarjeta pequeña.
+ * Si se pasa `fraction`, dibuja una microbarra de nivel real.
+ */
 @Composable
 fun MiniMetric(
     label: String,
     value: String,
     accent: Color,
     modifier: Modifier = Modifier,
+    fraction: Float? = null,
 ) {
     val shape = RoundedCornerShape(14.dp)
     Column(
@@ -295,6 +394,7 @@ fun MiniMetric(
             .background(SielzaSurfaceHigh)
             .border(1.dp, accent.copy(alpha = 0.28f), shape)
             .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(text = label, style = MaterialTheme.typography.labelSmall, color = SielzaMuted)
         Text(
@@ -304,6 +404,24 @@ fun MiniMetric(
             fontFamily = FontFamily.Monospace,
             color = accent,
         )
+        if (fraction != null) {
+            val filled = fraction.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(SielzaSurface),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(filled)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(accent),
+                )
+            }
+        }
     }
 }
 
@@ -316,16 +434,17 @@ fun SummaryTile(
     accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    badge: String = "ABRIR",
 ) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         modifier = modifier
             .clip(shape)
-            .background(SielzaSurface)
+            .background(Brush.linearGradient(listOf(SielzaSurface, SielzaSurfaceHigh)))
             .border(1.dp, accent.copy(alpha = 0.2f), shape)
             .clickable(onClick = onClick)
             .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -333,7 +452,16 @@ fun SummaryTile(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(text = title, style = MaterialTheme.typography.labelMedium, color = SielzaMuted)
-            Text(text = "›", style = MaterialTheme.typography.titleLarge, color = accent)
+            Text(
+                text = badge,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = accent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(accent.copy(alpha = 0.14f))
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            )
         }
         Text(
             text = value,
@@ -343,6 +471,37 @@ fun SummaryTile(
             color = accent,
         )
         Text(text = subtitle, style = MaterialTheme.typography.labelSmall, color = SielzaMuted)
+    }
+}
+
+/** Píldora seleccionable para elegir modo de perfil. */
+@Composable
+fun ModePill(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(50)
+    val fill = if (selected) SielzaPrimary.copy(alpha = 0.18f) else Color.Transparent
+    val border = if (selected) SielzaPrimary.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.12f)
+    val tint = if (selected) SielzaPrimary else SielzaMuted
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, border, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = tint,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -396,10 +555,25 @@ fun HudBottomBar(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
+                        .background(if (active) SielzaSurfaceHigh.copy(alpha = 0.9f) else Color.Transparent)
                         .clickable { onSelect(tab) }
                         .padding(vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .width(if (active) 18.dp else 0.dp)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(
+                                if (active) {
+                                    Brush.horizontalGradient(listOf(SielzaPrimary, SielzaSecondary))
+                                } else {
+                                    Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                                },
+                            ),
+                    )
+                    Spacer(modifier = Modifier.height(if (active) 4.dp else 7.dp))
                     TabIcon(tab = tab, tint = tint)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -475,6 +649,49 @@ fun TabIcon(tab: HudTab, tint: Color) {
                 drawLine(tint, Offset(s * 0.5f, s * 0.16f), Offset(s * 0.34f, s * 0.24f), w, cap = StrokeCap.Round)
             }
         }
+    }
+}
+
+/** Icono de refrescar dibujado a mano (el glifo "↻" no existe en todas las fuentes). */
+@Composable
+fun RefreshIcon(tint: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        val s = size.minDimension
+        val w = 2.dp.toPx()
+        val stroke = Stroke(width = w, cap = StrokeCap.Round)
+        val radius = s * 0.33f
+        val center = Offset(s / 2f, s / 2f)
+        val endAngle = Math.toRadians(-30.0)
+
+        drawArc(
+            color = tint,
+            startAngle = 30f,
+            sweepAngle = 300f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2f, radius * 2f),
+            style = stroke,
+        )
+
+        val ex = center.x + radius * cos(endAngle).toFloat()
+        val ey = center.y + radius * sin(endAngle).toFloat()
+        val tangentX = -sin(endAngle).toFloat()
+        val tangentY = cos(endAngle).toFloat()
+        val len = s * 0.17f
+        drawLine(
+            color = tint,
+            start = Offset(ex, ey),
+            end = Offset(ex - tangentX * len + tangentY * len * 0.85f, ey - tangentY * len - tangentX * len * 0.85f),
+            strokeWidth = w,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = tint,
+            start = Offset(ex, ey),
+            end = Offset(ex - tangentX * len - tangentY * len * 0.85f, ey - tangentY * len + tangentX * len * 0.85f),
+            strokeWidth = w,
+            cap = StrokeCap.Round,
+        )
     }
 }
 

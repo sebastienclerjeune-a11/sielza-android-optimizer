@@ -1,0 +1,30 @@
+Revisi├│n basada en [MainActivity.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/MainActivity.kt), [HudComponents.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/ui/components/HudComponents.kt), [Theme.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/ui/theme/Theme.kt), [DeviceDetector.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/core/detection/DeviceDetector.kt), [DeviceSnapshot.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/core/detection/DeviceSnapshot.kt) y [HealthGauge.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/domain/HealthGauge.kt).
+
+### 1. 8 mejoras concretas de layout y jerarqu├¡a visual
+- **`HudTopBar` ([MainActivity.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/MainActivity.kt#L240-L277))**: Elimina el `StatusChip("Solo lectura")` repetido arriba; deja solo el emblema `SZ`, el modelo y el tier para limpiar la cabecera.
+- **`HomeScreen` ([MainActivity.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/MainActivity.kt#L304-L329))**: Compacta o fusiona la tarjeta `DISPOSITIVO` con `HudTopBar`; hoy duplica `snapshot.model` y `tierLabel` justo debajo del encabezado.
+- **`HeroRing` ([HudComponents.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/ui/components/HudComponents.kt#L210-L281))**: Aplica `Brush.sweepGradient` (`SielzaPrimary` ΓåÆ `SielzaSecondary`) en el arco activo, a├▒ade marcas sutiles al riel base y muestra un subvalor (`"1.8 / 3.0 GB"`) bajo `"RAM libre"`.
+- **`HomeScreen` ([MainActivity.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/MainActivity.kt#L331-L393))**: Renombra `"├ÜLTIMA LECTURA"` a `"SALUD DEL EQUIPO"` y mueve `"Actualizar"` a un bot├│n compacto en cabecera para que `GradientButton` (`"Iniciar medici├│n"`) sea el protagonista.
+- **`MiniMetric` ([HudComponents.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/ui/components/HudComponents.kt#L285-L308))**: A├▒ade una microbarra horizontal de `3.dp` abajo para leer niveles de `Bater├¡a`, `Temp.` y `Libre` de un vistazo.
+- **`SummaryTile` ([HudComponents.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/ui/components/HudComponents.kt#L312-L347))**: Usa gradiente `SielzaSurface` ΓåÆ `SielzaSurfaceHigh`, altura uniforme y reemplaza `"ΓÇ║"` por un badge de estado/acci├│n.
+- **`MonitorScreen` ([MainActivity.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/MainActivity.kt#L459-L581))**: Muestra RAM, bater├¡a, temperatura y t├⌐rmico en grilla 2├ù2 de `MiniMetric`, y separa `capabilities` con `HorizontalDivider` tenue en vez de apilar `StatusChip`.
+- **`HudBottomBar` ([HudComponents.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/ui/components/HudComponents.kt#L381-L415))**: A├▒ade barra luminosa superior de `3.dp` en `SielzaPrimary` y fondo `SielzaSurfaceHigh` en la pesta├▒a activa.
+
+### 2. M├⌐tricas reales de solo lectura (API 24+, sin root ni Shizuku)
+- **Almacenamiento interno**: `StatFs(Environment.getDataDirectory().path)` (`availableBytes` / `totalBytes`); ├║til para alertar <10% libre.
+- **Refresco activo**: `DisplayManager.getDisplay(Display.DEFAULT_DISPLAY).mode.refreshRate` (API 23+), complementa `supportedModes` en [DeviceDetector.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/core/detection/DeviceDetector.kt#L46-L64).
+- **Ahorro de energ├¡a**: `PowerManager.isPowerSaveMode`, explica recortes de CPU/red del sistema.
+- **N├║cleos y ABI**: `Runtime.getRuntime().availableProcessors()` y `Build.SUPPORTED_ABIS.firstOrNull()`.
+- **Uptime**: `SystemClock.elapsedRealtime()`, detecta equipos con d├¡as sin reiniciar.
+- **Umbral de RAM**: Mostrar `memoryThresholdMb` (ya capturado en [DeviceSnapshot.kt](file:///C:/Users/Sebastian/Documents/Default%20Project/sielza-android-optimizer/android/app/src/main/java/com/sielza/optimizer/android/core/detection/DeviceSnapshot.kt#L13)) junto a `availableMemoryMb`.
+
+### 3. 3 riesgos de que la UI se vea falsa o sobrecargada
+- **Fricci├│n con disclaimers**: Repetir `"Solo lectura"` y `"no aplica cambios"` junto a `GradientButton` hace que parezca un simulador.
+- **Est├⌐tica de consola debug**: La rejilla de `HudBackground`, bordes ne├│n en cada tarjeta y 8 `StatusChip` seguidos saturan `MonitorScreen`.
+- **Nulos visibles en API 24ΓÇô28**: Exponer `"Margen t├⌐rmico: No disponible"` en Android < 10 transmite sensaci├│n de error.
+
+### 4. Qu├⌐ NO har├¡as aunque quede bonito
+- **No animar ondas, radar o pulsos continuos** en `HudBackground` o `HeroRing`: consumen GPU en gama baja.
+- **No poner bot├│n `"BOOST"` ni animaci├│n de limpieza**: es placebo y destruye credibilidad.
+- **No mostrar % de CPU ni FPS en vivo**: `/proc/stat` est├í restringido desde API 26 y no hay lectura fiable sin privilegios.
+- **No usar `FontFamily.Monospace` en textos largos**: res├⌐rvalo solo para cifras y unidades.

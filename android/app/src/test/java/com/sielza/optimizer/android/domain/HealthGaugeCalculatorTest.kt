@@ -54,6 +54,38 @@ class HealthGaugeCalculatorTest {
     }
 
     @Test
+    fun storage_muyPocoLibre_esPeligro() {
+        val reading = HealthGaugeCalculator.storage(freeMb = 200, totalMb = 64_000)
+
+        assertEquals(GaugeTone.DANGER, reading.tone)
+        assertTrue(reading.displayValue.contains("GB"))
+    }
+
+    @Test
+    fun storage_conEspacio_esOk() {
+        val reading = HealthGaugeCalculator.storage(freeMb = 20_480, totalMb = 64_000)
+
+        assertEquals(GaugeTone.OK, reading.tone)
+        assertEquals(0.32f, reading.fraction, 0.001f)
+    }
+
+    @Test
+    fun storage_sinTotal_noInventaValor() {
+        val reading = HealthGaugeCalculator.storage(freeMb = 5_000, totalMb = 0)
+
+        assertEquals(GaugeTone.NEUTRAL, reading.tone)
+        assertEquals("N/D", reading.displayValue)
+    }
+
+    @Test
+    fun storage_totalNegativo_oLibreNegativo_noRompe() {
+        val reading = HealthGaugeCalculator.storage(freeMb = -1, totalMb = 64_000)
+
+        assertEquals(GaugeTone.NEUTRAL, reading.tone)
+        assertTrue(reading.fraction.isFinite())
+    }
+
+    @Test
     fun temperature_caliente_esPeligroYSeRecorta() {
         val reading = HealthGaugeCalculator.temperature(70f)
 

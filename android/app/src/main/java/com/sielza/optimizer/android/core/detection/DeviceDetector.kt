@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.os.Environment
+import android.os.PowerManager
+import android.os.StatFs
 import android.view.Display
 
 class DeviceDetector(private val context: Context) {
@@ -20,6 +23,7 @@ class DeviceDetector(private val context: Context) {
 
         val refreshRates = readRefreshRates()
         val displayMetrics = context.resources.displayMetrics
+        val storage = readStorage()
 
         return DeviceSnapshot(
             manufacturer = safeValue(Build.MANUFACTURER),
@@ -40,7 +44,45 @@ class DeviceDetector(private val context: Context) {
             shizukuPackageInstalled = isPackageInstalled(SHIZUKU_PACKAGE),
             freeFireInstalled = isPackageInstalled(FREE_FIRE_PACKAGE),
             freeFireMaxInstalled = isPackageInstalled(FREE_FIRE_MAX_PACKAGE),
+            storageFreeMb = storage.first,
+            storageTotalMb = storage.second,
+            cpuCores = Runtime.getRuntime().availableProcessors(),
+            refreshRateHz = readCurrentRefreshRate(),
+            powerSaveMode = isPowerSaveMode(),
+            supportedAbi = Build.SUPPORTED_ABIS.firstOrNull() ?: "No disponible",
         )
+    }
+
+    /** Tasa de refresco activa (no los modos soportados). 0f si Android no la expone. */
+    private fun readCurrentRefreshRate(): Float {
+        return try {
+            val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+            val display = displayManager.getDisplay(Display.DEFAULT_DISPLAY) ?: return 0f
+            display.refreshRate.takeIf { it > 0f && it.isFinite() } ?: 0f
+        } catch (_: Throwable) {
+            0f
+        }
+    }
+
+    /** Espacio de la partición de datos (no de la tarjeta SD). Solo lectura. */
+    private fun readStorage(): Pair<Long, Long> {
+        return try {
+            val stat = StatFs(Environment.getDataDirectory().path)
+            val free = bytesToMb(stat.availableBytes)
+            val total = bytesToMb(stat.totalBytes)
+            free to total
+        } catch (_: Throwable) {
+            0L to 0L
+        }
+    }
+
+    private fun isPowerSaveMode(): Boolean {
+        return try {
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+            powerManager.isPowerSaveMode
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     private fun readRefreshRates(): List<Float> {

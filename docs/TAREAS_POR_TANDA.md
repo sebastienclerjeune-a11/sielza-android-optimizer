@@ -309,3 +309,58 @@ Del género se copió **solo el lenguaje visual** (oscuro, neón, anillo, tarjet
 - La UI sigue mostrando datos reales pero **no aplica** cambios al sistema.
 - No se probó con Free Fire en teléfono físico (sí en emulador, tanda 15).
 - Gate G2 sigue en 1 de 3 teléfonos físicos.
+
+## Tanda 17 - Look "game booster" real + revisión de 3 IAs (OpenCode)
+
+**Estado:** implementado, compilado y probado en el teléfono real (I16 Pro Max, Android 12).
+
+**Ideas del usuario:**
+- "Ese sí" al rediseño de la Tanda 16.
+- Quiere que se sienta como los game booster de los videos (GG Space / Game Turbo).
+- "Es mi proyecto, quiero que trabaje con las AI": usar de verdad las IAs instaladas y dejarlo demostrable.
+
+**Reglas que no se rompen aunque el look lo pida:**
+- Nada de botón "BOOST" ni animación de limpieza: sería placebo y destruye la promesa del proyecto.
+- El botón grande será **"Analizar ahora"**, que sí ejecuta algo real: toma de lectura del sistema.
+- Sin overlay, macros, keymap, crosshair, FPS inventados ni temperatura de CPU/GPU sin fuente fiable.
+
+**Revisión de IAs (en paralelo, sobre el código real):**
+- Antigravity (`agy --mode plan`): 8 mejoras de jerarquía + métricas reales + riesgos.
+- Codex (`codex exec --sandbox read-only`): 8 mejoras + métricas reales + qué no hacer.
+- Copilot (`copilot -p`): primer intento falló por timeout del catálogo de modelos; se reintenta.
+- Salidas guardadas en `docs/revisiones/ai_tanda17_*.md`.
+- Prompts en `docs/revisiones/prompt_tanda17.md` (reproducible).
+
+**Coincidencias que se adoptan:**
+1. Quitar duplicación `HudTopBar` vs tarjeta "DISPOSITIVO".
+2. `HeroRing` con gradiente cyan→violeta, marcas en el riel y subvalor real (GB usados / totales).
+3. `MiniMetric` con microbarra de nivel.
+4. `SummaryTile` con gradiente y badge en vez de "›".
+5. `HudBottomBar` con píldora activa y barra luminosa superior.
+6. Monitor en rejilla 2x2 de `MiniMetric`.
+7. Métricas reales nuevas: almacenamiento (`StatFs`), refresco activo, núcleos de CPU, ABI, modo ahorro de energía, uptime y umbral de RAM.
+8. Menos repetición de "solo lectura": una sola línea de honestidad, no en cada tarjeta.
+
+**Se rechaza de las IAs:**
+- No animar pulsos/radar continuos (gasta GPU en gama baja).
+- No mostrar % de CPU ni FPS en vivo sin fuente fiable.
+- No monospace en textos largos (solo cifras y unidades).
+
+**Añadido propio (pedido del usuario):**
+- Pantalla "Acerca de" (tocando el emblema SZ) con los créditos de las IAs que trabajaron en el proyecto y enlace a `docs/revisiones/`. Es verificable, no marketing.
+
+**Cierre (30/11/2026):**
+- Build `assembleDebug` en verde y **42 tests JVM, 0 fallos** (4 nuevos de almacenamiento).
+- Instalado en el I16 Pro Max. Verificado por texto real (uiautomator):
+  - Cabecera sin duplicar: "I16 Pro Max · gama media · Android 12".
+  - Anillo: 2,2 GB libres, "61% de 3,8 GB"; almacenamiento 40,7 GB.
+  - Monitor > Equipo: refresco activo 60 Hz, modos 60 Hz, 4 núcleos, arm64-v8a, 360x684@160 dpi, ahorro desactivado, uptime.
+  - Flujo real: ANALIZAR AHORA > CERRAR Y COMPARAR generó comparativa (RAM 2305>2302 MB, batería 45>45 %, temp 33,7>33,7 °C, térmico "Sin estrés>Sin estrés") y concluyó "Sin cambio detectable", sin inventar mejoras.
+  - "Acerca de" abre tocando SZ y lista Claude, Antigravity, Codex, Copilot y OpenCode.
+- El icono de refrescar se dibuja con Canvas (el glifo "↻" salía como "?").
+- Capturas y dumps en `docs/evidencia/t17*.png|xml`.
+
+**Limitaciones de esta tanda:**
+- No se pudo verificar la pestaña Juegos con Free Fire: BlueStacks (Pie64) quedó con 0 servicios binder tras reiniciar y no acepta `pm`/`wm`/`input`. Se validó el estado vacío en el teléfono; los perfiles con juego ya se probaron en la Tanda 15.
+- La app sigue **sin aplicar cambios** al sistema: solo mide y registra.
+- Gate G2 sigue en 1 de 3 teléfonos físicos.
