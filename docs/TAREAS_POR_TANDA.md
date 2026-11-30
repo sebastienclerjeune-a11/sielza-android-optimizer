@@ -37,5 +37,31 @@ Se compila correctamente.
 
 ## Tanda 6 - Integración y compilación (OpenCode)
 
-**Estado:** completada parcialmente.  
-APK debug compilado después de la detección. Pendiente: prueba en dispositivo real y revisión posterior de Claude.
+**Estado:** completada; revisión de Claude integrada.  
+APK debug compilado después de la detección. Pendiente: prueba en dispositivo real (gate G2, ver `docs/DISPOSITIVOS_PRUEBA.md`).
+
+## Tanda 7 - Dominio y capacidades (OpenCode) ✅
+
+**Estado:** completada.
+
+**Archivos tocados:**
+- `android/app/src/main/java/com/sielza/optimizer/android/domain/DomainModels.kt`
+- `android/app/src/main/java/com/sielza/optimizer/android/domain/CapabilityEvaluator.kt`
+- `android/app/src/main/java/com/sielza/optimizer/android/domain/ActionCatalog.kt`
+- `android/app/src/main/java/com/sielza/optimizer/android/domain/ProfilePlanner.kt`
+- `android/app/src/test/java/com/sielza/optimizer/android/domain/CapabilityEvaluatorTest.kt`
+- `android/app/src/test/java/com/sielza/optimizer/android/domain/ProfilePlannerTest.kt`
+- `android/app/build.gradle.kts` (JUnit 4 para tests JVM)
+- `ROADMAP.md`, este archivo.
+
+**Decisiones:**
+- Dominio 100 % Kotlin puro: sin Android, Shizuku, Compose ni `core`.
+- Decisions por capacidades detectadas; el evaluador no recibe marca/modelo.
+- Umbrales de RAM detectada con tolerancia: 3072 MB / 5120 MB.
+- Recomendación de perfil explícita: nunca aplicación automática.
+- FPS de juego queda NO disponible hasta spike validado, aunque Shizuku esté activo.
+- `ActionCatalog` refleja `docs/ACCIONES.md`; A06 queda fuera del MVP.
+
+**Pruebas:** 11 tests JVM pasados (`testDebugUnitTest`) y `assembleDebug` correcto.
+
+**Pendiente:** conectar este dominio a la UI; pruebas en dispositivo real (gate G2).

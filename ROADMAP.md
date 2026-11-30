@@ -17,6 +17,13 @@
 - [ ] Configurar minSdk/base y targetSdk.
 - [ ] Crear módulos/carpetas: `core/detection`, `core/profiles`, `core/shizuku`, `core/metrics`, `core/rollback`, `ui`.
 
+### 1.1b Dominio y capacidades (Tanda 7)
+- [x] Modelos puros de riesgo, estado, capacidad, disponibilidad, acción y plan.
+- [x] Evaluador de capacidades con reglas de compatibilidad.
+- [x] Catálogo de acciones coherente con `docs/ACCIONES.md`.
+- [x] Plan que muestra acciones incluidas y omitidas con motivo.
+- [x] 11 tests JVM; sin cambios al dispositivo.
+
 ### 1.2 Detección
 - [x] Marca/modelo.
 - [x] Versión Android / API level.
@@ -74,4 +81,4 @@ Fase 0 completada. Android base, detección, catálogo de perfiles e historial l
 
 Claude Tanda 1 fue integrada en `docs/revisiones/CLAUDE_TANDA1.md`. Antes de acciones reales que cambien el dispositivo, aplicar los gates de Claude: aprobación de decisiones, prueba en dispositivo real, catálogo de acciones y documentos de privacidad/políticas.
 
-Siguiente fase recomendada: dominio/capacidades + monitor de salud + rollback robusto antes de Shizuku o perfiles reales.
+Dominio/capacidades completado en Tanda 7 (sin cambios al dispositivo). Siguiente fase recomendada: monitor de salud (nivel 1) y rollback robusto antes de Shizuku o perfiles reales.
