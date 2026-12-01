@@ -7,6 +7,7 @@ object ResolutionCalculator {
 
     private val REDUCED_FACTORS = listOf(0.9f, 0.85f, 0.8f, 0.75f, 0.7f)
     private val DPI_FACTORS = listOf(0.85f, 0.9f, 1f, 1.1f)
+    private const val MIN_DIMENSION = 320
 
     fun buildOptions(input: ResolutionLabInput): List<ResolutionOption> {
         val current = input.current
@@ -44,9 +45,11 @@ object ResolutionCalculator {
     }
 
     fun reducedOptions(current: DisplayState): List<ResolutionOption> {
+        if (!current.isValid) return emptyList()
         return REDUCED_FACTORS.mapNotNull { factor ->
-            val w = even(max(320, (current.widthPx * factor).roundToInt()))
-            val h = even(max(320, (current.heightPx * factor).roundToInt()))
+            // Mismo factor para ancho y alto: la proporción se conserva desde la base real del dispositivo.
+            val w = max(MIN_DIMENSION, (current.widthPx * factor).roundToInt())
+            val h = max(MIN_DIMENSION, (current.heightPx * factor).roundToInt())
             if (w >= current.widthPx || h >= current.heightPx) return@mapNotNull null
             if (!isValidResolution(w, h)) return@mapNotNull null
             ResolutionOption(
@@ -62,20 +65,26 @@ object ResolutionCalculator {
                 expectedEffect = "Puede reducir carga gráfica/calor; no garantiza más FPS ni mejor jugabilidad.",
                 warning = "Experimental. Verifica legibilidad y restaura si algo se ve mal.",
                 sameAspectRatio = true,
+                scaleFactor = factor,
             )
         }.distinctBy { "${it.widthPx}x${it.heightPx}" }
     }
 
     fun stretchedOptions(current: DisplayState): List<ResolutionOption> {
+        if (!current.isValid) return emptyList()
         // Solo estudio/visualización: bloqueado por política y seguridad.
         val targets = listOf(
             16f / 9f to "16:9 estirada",
             4f / 3f to "4:3 estirada",
         )
-        return targets.map { (ratio, name) ->
-            val w = current.widthPx
-            val h = even(max(320, (w / ratio).roundToInt()))
-            val same = kotlin.math.abs((w.toFloat() / h.toFloat()) - current.aspectRatio) < 0.01f
+        return targets.mapNotNull { (ratio, name) ->
+            val h = even(max(MIN_DIMENSION, (current.widthPx / ratio).roundToInt()))
+            val w = even((h * ratio).roundToInt())
+            if (!isValidResolution(w, h)) return@mapNotNull null
+            // Si la proporción ya coincide, no es un cambio de relación de aspecto: no se ofrece aquí.
+            if (kotlin.math.abs((w.toFloat() / h.toFloat()) - current.aspectRatio) < 0.01f) {
+                return@mapNotNull null
+            }
             ResolutionOption(
                 id = "stretched_${name.substringBefore(" ")}",
                 mode = ResolutionMode.STRETCHED,
@@ -85,10 +94,10 @@ object ResolutionCalculator {
                 densityDpi = current.densityDpi,
                 compatibility = ResolutionCompatibility.BLOCKED,
                 risk = ResolutionRisk.ALTO,
-                reason = "Modo de estudio para Free Fire. Puede deformar, recortar o alterar la interfaz.",
+                reason = "Cambio de relación de aspecto para estudio de Free Fire. Puede deformar, recortar o alterar la interfaz.",
                 expectedEffect = "Sin efecto aplicado. Solo muestra una configuración de estudio.",
                 warning = "No prometemos ventaja competitiva ni mejora garantizada. No modifica el juego. Bloqueado hasta revisión de políticas y rollback verificado.",
-                sameAspectRatio = same,
+                sameAspectRatio = false,
             )
         }
     }
@@ -120,11 +129,11 @@ object ResolutionCalculator {
 
     fun applyGate(input: ResolutionLabInput, option: ResolutionOption?): ResolutionApplyGate {
         if (option == null) return ResolutionApplyGate(false, "Selecciona una opción válida.")
-        if (input.protectedTestDevice) {
-            return ResolutionApplyGate(false, "Dispositivo de pruebas protegido: no se permite aplicar cambios de resolución/densidad.")
-        }
         if (!input.current.isValid) {
-            return ResolutionApplyGate(false, "No se pudo leer el estado actual de la pantalla.")
+            return ResolutionApplyGate(false, "No disponible: no se pudo leer el estado de este dispositivo.")
+        }
+        if (input.protectedTestDevice) {
+            return ResolutionApplyGate(false, "Dispositivo de laboratorio protegido por flag explícito: no se permite aplicar cambios.")
         }
         if (option.compatibility == ResolutionCompatibility.BLOCKED) {
             return ResolutionApplyGate(false, option.warning.ifBlank { "Opción bloqueada por seguridad/política." })

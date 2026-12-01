@@ -129,4 +129,61 @@ class ResolutionCalculatorTest {
         assertFalse(ResolutionCalculator.isValidResolution(720, 5000))
         assertTrue(ResolutionCalculator.isValidResolution(720, 1280))
     }
+
+    @Test
+    fun reducedOptions_usanMismoFactorParaAnchoYAlto() {
+        val base = DisplayState(1080, 2400, 480)
+        val options = ResolutionCalculator.reducedOptions(base)
+
+        assertTrue(options.isNotEmpty())
+        options.forEach { option ->
+            val factor = option.scaleFactor ?: 1f
+            assertEquals(base.widthPx * factor, option.widthPx.toFloat(), 1f)
+            assertEquals(base.heightPx * factor, option.heightPx.toFloat(), 1f)
+            assertEquals(base.densityDpi, option.densityDpi)
+            assertTrue(option.sameAspectRatio)
+        }
+    }
+
+    @Test
+    fun reducedOptions_seGeneranDesdeLaBaseDeCadaDispositivo() {
+        val phoneA = ResolutionCalculator.reducedOptions(DisplayState(1080, 2400, 480))
+        val phoneB = ResolutionCalculator.reducedOptions(DisplayState(720, 1560, 320))
+
+        assertTrue(phoneA.first().widthPx != phoneB.first().widthPx)
+        assertTrue(phoneA.first().heightPx != phoneB.first().heightPx)
+    }
+
+    @Test
+    fun stretchedOptions_sonCambioDeRelacionNoReduccionProporcional() {
+        val base = DisplayState(1080, 2400, 480)
+
+        val options = ResolutionCalculator.stretchedOptions(base)
+
+        assertTrue(options.isNotEmpty())
+        options.forEach { option ->
+            assertFalse(option.sameAspectRatio)
+            assertEquals(ResolutionMode.STRETCHED, option.mode)
+            assertEquals(ResolutionCompatibility.BLOCKED, option.compatibility)
+            assertTrue(option.reason.contains("relación de aspecto", ignoreCase = true))
+        }
+    }
+
+    @Test
+    fun buildOptions_devuelveVacioSiLaBaseNoEsValida() {
+        val input = ResolutionLabInput(current = DisplayState(0, 0, 0))
+
+        assertTrue(ResolutionCalculator.buildOptions(input).isEmpty())
+    }
+
+    @Test
+    fun applyGate_rechazaBaseNoDisponible() {
+        val option = ResolutionCalculator.reducedOptions(current).first()
+        val input = baseInput.copy(current = DisplayState(0, 0, 0))
+
+        val gate = ResolutionCalculator.applyGate(input, option)
+
+        assertFalse(gate.canApply)
+        assertTrue(gate.reason.contains("No disponible", ignoreCase = true))
+    }
 }

@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,10 @@ import androidx.compose.ui.window.Dialog
 import com.sielza.optimizer.android.core.detection.CapabilityMapper
 import com.sielza.optimizer.android.core.detection.DeviceDetector
 import com.sielza.optimizer.android.core.detection.DeviceSnapshot
+import com.sielza.optimizer.android.core.detection.DisplayFactsMapper
+import com.sielza.optimizer.android.core.detection.dpiLabel
+import com.sielza.optimizer.android.core.detection.hzLabel
+import com.sielza.optimizer.android.core.detection.label
 import com.sielza.optimizer.android.core.metrics.HealthMonitor
 import com.sielza.optimizer.android.core.metrics.HealthSnapshot
 import com.sielza.optimizer.android.core.profiles.PerformanceProfile
@@ -74,12 +79,9 @@ import com.sielza.optimizer.android.domain.ProfileMode
 import com.sielza.optimizer.android.domain.ProfilePlanner
 import com.sielza.optimizer.android.domain.ProfileSuggestion
 import com.sielza.optimizer.android.domain.TierDecision
-import com.sielza.optimizer.android.domain.resolution.DisplayState
 import com.sielza.optimizer.android.domain.resolution.ResolutionCalculator
 import com.sielza.optimizer.android.domain.resolution.ResolutionCompatibility
-import com.sielza.optimizer.android.domain.resolution.ResolutionLabInput
 import com.sielza.optimizer.android.domain.resolution.ResolutionMode
-import com.sielza.optimizer.android.domain.resolution.ResolutionOption
 import com.sielza.optimizer.android.domain.resolution.ResolutionRisk
 import com.sielza.optimizer.android.domain.resolution.ResolutionTransaction
 import com.sielza.optimizer.android.domain.resolution.ResolutionTransactionLogic
@@ -118,6 +120,15 @@ import java.util.UUID
 private const val APP_VERSION = "0.1.0"
 
 class MainActivity : ComponentActivity() {
+
+    /** La Compose registra esta callback para repetir la detección cada vez que la app vuelve a primer plano. */
+    private var onResumeDetection: (() -> Unit)? = null
+
+    override fun onResume() {
+        super.onResume()
+        onResumeDetection?.invoke()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -125,23 +136,21 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
 
-        val snapshot = DeviceDetector(this).detect()
+        val detector = DeviceDetector(this)
+        val initialSnapshot = detector.detect()
         val rollbackStore = RollbackStore(this)
         val resolutionTxStore = ResolutionTransactionStore(this)
         val healthMonitor = HealthMonitor(this)
         val notificationManager = getSystemService(NotificationManager::class.java)
         val notificationPolicyAccess = notificationManager?.isNotificationPolicyAccessGranted == true
-        val profiles = ProfileCatalog.profilesFor(
-            deviceHasFreeFire = snapshot.freeFireInstalled,
-            deviceHasFreeFireMax = snapshot.freeFireMaxInstalled,
-        )
 
         setContent {
             SielzaTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     SielzaApp(
-                        snapshot = snapshot,
-                        profiles = profiles,
+                        initialSnapshot = initialSnapshot,
+                        detector = detector,
+                        registerResumeDetection = { callback -> onResumeDetection = callback },
                         rollbackStore = rollbackStore,
                         resolutionTxStore = resolutionTxStore,
                         healthMonitor = healthMonitor,
@@ -155,20 +164,33 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun SielzaApp(
-    snapshot: DeviceSnapshot,
-    profiles: List<PerformanceProfile>,
+    initialSnapshot: DeviceSnapshot,
+    detector: DeviceDetector,
+    registerResumeDetection: ((() -> Unit)?) -> Unit,
     rollbackStore: RollbackStore,
     resolutionTxStore: ResolutionTransactionStore,
     healthMonitor: HealthMonitor,
     notificationPolicyAccess: Boolean,
 ) {
     var tab by remember { mutableStateOf(HudTab.INICIO) }
+    var snapshot by remember { mutableStateOf(initialSnapshot) }
+    var detectedAt by remember { mutableStateOf(System.currentTimeMillis()) }
     var history by remember { mutableStateOf(rollbackStore.history()) }
     var health by remember { mutableStateOf(healthMonitor.snapshot()) }
     var sessionStart by remember { mutableStateOf<HealthSnapshot?>(null) }
     var comparison by remember { mutableStateOf<List<MetricDelta>>(emptyList()) }
     var showAbout by remember { mutableStateOf(false) }
     var resolutionTx by remember { mutableStateOf(resolutionTxStore.load()) }
+
+    val redetect: () -> Unit = {
+        snapshot = detector.detect()
+        detectedAt = System.currentTimeMillis()
+    }
+
+    DisposableEffect(registerResumeDetection) {
+        registerResumeDetection(redetect)
+        onDispose { registerResumeDetection(null) }
+    }
 
     LaunchedEffect(Unit) {
         val loaded = resolutionTxStore.load()
@@ -179,6 +201,12 @@ private fun SielzaApp(
         resolutionTx = evaluated
     }
 
+    val profiles = remember(snapshot.freeFireInstalled, snapshot.freeFireMaxInstalled) {
+        ProfileCatalog.profilesFor(
+            deviceHasFreeFire = snapshot.freeFireInstalled,
+            deviceHasFreeFireMax = snapshot.freeFireMaxInstalled,
+        )
+    }
     val capabilityInput = remember(snapshot, health, notificationPolicyAccess) {
         CapabilityMapper.map(
             snapshot = snapshot,
@@ -277,11 +305,13 @@ private fun SielzaApp(
                     )
                     HudTab.LAB -> ResolutionLabScreen(
                         snapshot = snapshot,
+                        detectedAt = detectedAt,
                         tx = resolutionTx,
                         onTxChange = { updated ->
                             if (updated == null) resolutionTxStore.clear() else resolutionTxStore.save(updated)
                             resolutionTx = updated
                         },
+                        onRedetect = redetect,
                     )
                     HudTab.HISTORIAL -> HistoryScreen(
                         history = history,
@@ -672,7 +702,7 @@ private fun MonitorScreen(
             )
         }
 
-        SectionHeader(title = "Equipo", subtitle = "Detectado al iniciar · solo lectura")
+        SectionHeader(title = "Equipo", subtitle = "Detectado en este dispositivo · solo lectura")
         HudCard {
             HudInfoLine(
                 "Refresco activo",
@@ -696,11 +726,11 @@ private fun MonitorScreen(
             )
             HudInfoLine("Núcleos disponibles", "${snapshot.cpuCores}", SielzaText)
             HudInfoLine("Arquitectura", snapshot.supportedAbi, SielzaMuted)
-            HudInfoLine(
-                "Pantalla",
-                "${snapshot.displayWidthPx} × ${snapshot.displayHeightPx} · ${snapshot.displayDensityDpi} dpi",
-                SielzaText,
-            )
+            HudInfoLine("Modo activo", (snapshot.display.activeMode?.label() ?: "No disponible"), SielzaText)
+            HudInfoLine("Ventana de la app", snapshot.display.appWindow.label(), SielzaText)
+            HudInfoLine("Área de contenido", snapshot.display.contentArea.label(), SielzaMuted)
+            HudInfoLine("Densidad lógica", snapshot.display.logicalDensityDpi.dpiLabel(), SielzaText)
+            HudInfoLine("Panel nativo", snapshot.display.nativePanel.label(), SielzaMuted)
             HudInfoLine(
                 "Ahorro de energía",
                 if (snapshot.powerSaveMode) "Activado" else "Desactivado",
@@ -1111,30 +1141,16 @@ private fun HistoryScreen(
 @Composable
 private fun ResolutionLabScreen(
     snapshot: DeviceSnapshot,
+    detectedAt: Long,
     tx: ResolutionTransaction?,
     onTxChange: (ResolutionTransaction?) -> Unit,
+    onRedetect: () -> Unit,
 ) {
-    val current = DisplayState(
-        widthPx = snapshot.displayWidthPx,
-        heightPx = snapshot.displayHeightPx,
-        densityDpi = snapshot.displayDensityDpi,
-        refreshRateHz = snapshot.refreshRateHz,
-    )
-    val protectedDevice = snapshot.model == "I16_Pro_Max" &&
-        snapshot.displayWidthPx == 360 &&
-        snapshot.displayHeightPx == 780 &&
-        snapshot.displayDensityDpi == 160
-
-    val input = ResolutionLabInput(
-        current = current,
-        original = null, // Android no expone original físico por esta vía sin shell
-        supportedRefreshRatesHz = snapshot.refreshRatesHz,
-        shizukuReady = false,
-        rollbackVerifiedOnLab = false,
-        protectedTestDevice = protectedDevice,
-    )
+    val input = DisplayFactsMapper.toLabInput(snapshot.display)
+    val current = input.current
     val options = remember(input) { ResolutionCalculator.buildOptions(input) }
-    var selectedMode by remember { mutableStateOf(ResolutionMode.REDUCED) }
+    // Si cambia el dispositivo o la configuración, se descarta la selección anterior.
+    var selectedMode by remember(snapshot) { mutableStateOf(ResolutionMode.REDUCED) }
     val modeOptions = options.filter { it.mode == selectedMode }
     var selectedOptionId by remember(selectedMode, options) {
         mutableStateOf(modeOptions.firstOrNull()?.id)
@@ -1142,6 +1158,7 @@ private fun ResolutionLabScreen(
     val selectedOption = options.firstOrNull { it.id == selectedOptionId } ?: modeOptions.firstOrNull()
     val gate = ResolutionCalculator.applyGate(input, selectedOption)
     val evaluatedTx = ResolutionTransactionLogic.evaluateOnResume(tx, System.currentTimeMillis())
+    val detectionTime = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(detectedAt))
 
     Column(
         modifier = Modifier
@@ -1152,24 +1169,37 @@ private fun ResolutionLabScreen(
     ) {
         SectionHeader(
             title = "Resolution Lab",
-            subtitle = "Consulta capacidades · cambios reales bloqueados hasta verificar rollback",
+            subtitle = "Opciones generadas desde ESTE dispositivo · sin valores fijos de otro equipo",
         )
 
-        if (protectedDevice) {
-            HudCard(borderColor = SielzaWarning.copy(alpha = 0.45f)) {
-                Text(
-                    "Dispositivo de pruebas protegido",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = SielzaWarning,
-                )
-                Text(
-                    "Este equipo tiene una configuración especial de 360x780 @160 dpi. " +
-                        "Sielza no aplicará cambios de resolución/densidad aquí. Prueba en un emulador desechable o laboratorio.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SielzaMuted,
-                )
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlineHudButton(
+                text = "Volver a detectar",
+                onClick = onRedetect,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                "Última detección: $detectionTime",
+                style = MaterialTheme.typography.labelSmall,
+                color = SielzaMuted,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        HudCard {
+            Text("Dispositivo detectado", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SielzaText)
+            HudInfoLine("Fabricante / modelo", "${snapshot.manufacturer} · ${snapshot.model}", SielzaText)
+            HudInfoLine("Android", "API ${snapshot.apiLevel} · ${snapshot.androidRelease}", SielzaText)
+            Text(
+                "Cada dato se consulta al abrir la app y al pulsar “Volver a detectar”. " +
+                    "Si Android no lo expone, aparece “No disponible”.",
+                style = MaterialTheme.typography.labelSmall,
+                color = SielzaMuted,
+            )
         }
 
         if (evaluatedTx != null) {
@@ -1234,26 +1264,33 @@ private fun ResolutionLabScreen(
         }
 
         HudCard {
-            Text("Estado actual", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SielzaText)
-            HudInfoLine("Resolución lógica", "${current.widthPx} x ${current.heightPx}", SielzaPrimary)
-            HudInfoLine("Relación de aspecto", formatAspectRatio(current.widthPx, current.heightPx), SielzaText)
-            HudInfoLine("Densidad DPI", "${current.densityDpi} dpi", SielzaText)
+            Text("Pantalla detectada", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SielzaText)
+            HudInfoLine("A · Modo activo", (snapshot.display.activeMode?.label() ?: "No disponible"), SielzaPrimary)
+            HudInfoLine("B · Ventana de la app", snapshot.display.appWindow.label(), SielzaText)
+            HudInfoLine("C · Área de contenido", snapshot.display.contentArea.label(), SielzaText)
+            HudInfoLine("D · Panel nativo", snapshot.display.nativePanel.label(), SielzaMuted)
+            HudInfoLine("Densidad lógica", snapshot.display.logicalDensityDpi.dpiLabel(), SielzaText)
+            HudInfoLine("Refresco activo", snapshot.display.activeRefreshRateHz.hzLabel(), SielzaText)
             HudInfoLine(
-                "Refresco activo",
-                if (snapshot.refreshRateHz > 0f) String.format("%.0f Hz", snapshot.refreshRateHz) else "No disponible",
-                SielzaText,
-            )
-            HudInfoLine(
-                "Modos de refresco",
-                if (snapshot.refreshRatesHz.isEmpty()) "No disponible"
-                else snapshot.refreshRatesHz.joinToString(" / ") { String.format("%.0f", it) } + " Hz",
+                "Modos compatibles",
+                if (snapshot.display.supportedModes.isEmpty()) "No disponible"
+                else snapshot.display.supportedModes.joinToString(" / ") { it.label() },
                 SielzaMuted,
             )
+            HudInfoLine("Base del Laboratorio", input.baseSource, SielzaSecondary)
             Text(
-                "Resolución original física: no expuesta por esta vía sin shell. Se muestra el estado lógico actual.",
+                "No confundas píxeles con dp: los tamaños anteriores son píxeles del modo/ventana; " +
+                    "la densidad DPI es la escala lógica. El panel nativo solo se mostraría si pudiera verificarse.",
                 style = MaterialTheme.typography.labelSmall,
                 color = SielzaMuted,
             )
+            if (!current.isValid) {
+                Text(
+                    "No disponible: este Android no permitió leer una base válida. No se generan opciones.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SielzaWarning,
+                )
+            }
         }
 
         SectionHeader(title = "Modos", subtitle = "Selecciona un modo para ver opciones compatibles")
@@ -1287,9 +1324,16 @@ private fun ResolutionLabScreen(
             )
             if (selectedMode == ResolutionMode.STRETCHED) {
                 Text(
-                    "Modo de estudio para Free Fire. Puede deformar, recortar o alterar la interfaz. " +
-                        "No promete ventaja competitiva ni mejora garantizada. No modifica archivos del juego. " +
-                        "Bloqueado por política/seguridad hasta revisión y rollback verificado.",
+                    "Cambio de relación de aspecto para estudio de Free Fire, NO una reducción proporcional. " +
+                        "Puede deformar, recortar o alterar la interfaz. No promete ventaja competitiva ni mejora garantizada. " +
+                        "No modifica archivos del juego. Bloqueado por política/seguridad.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SielzaWarning,
+                )
+            }
+            if (modeOptions.isEmpty()) {
+                Text(
+                    "No disponible para la base detectada en este dispositivo.",
                     style = MaterialTheme.typography.bodySmall,
                     color = SielzaWarning,
                 )
@@ -1339,6 +1383,11 @@ private fun ResolutionLabScreen(
                 Text("Vista previa / evaluación", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SielzaText)
                 HudInfoLine("Modo", modeLabel(option.mode), SielzaText)
                 HudInfoLine("Resolución", "${option.widthPx} x ${option.heightPx}", SielzaPrimary)
+                HudInfoLine(
+                    "Factor aplicado",
+                    option.scaleFactor?.let { String.format(Locale.getDefault(), "%.0f%%", it * 100f) } ?: "No aplica",
+                    SielzaText,
+                )
                 HudInfoLine("Densidad", "${option.densityDpi} dpi", SielzaText)
                 HudInfoLine("Aspecto", formatAspectRatio(option.widthPx, option.heightPx), SielzaText)
                 HudInfoLine("Misma relación", if (option.sameAspectRatio) "Sí" else "No", if (option.sameAspectRatio) SielzaSuccess else SielzaWarning)
@@ -1351,7 +1400,12 @@ private fun ResolutionLabScreen(
         }
 
         HudCard(borderColor = if (gate.canApply) SielzaSuccess.copy(alpha = 0.4f) else SielzaDanger.copy(alpha = 0.35f)) {
-            Text("Aplicación segura", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SielzaText)
+            Text(
+                if (gate.canApply) "Aplicación segura" else "No disponible / bloqueado",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = SielzaText,
+            )
             Text(gate.reason, style = MaterialTheme.typography.bodySmall, color = if (gate.canApply) SielzaSuccess else SielzaMuted)
             Text(
                 "Reglas: consultar estado actual, guardar original, crear transacción, rollback independiente de UI, " +
@@ -1370,7 +1424,8 @@ private fun ResolutionLabScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "Ningún cambio se aplica en esta versión. El dispositivo físico de pruebas está protegido.",
+                "Ningún cambio se aplica en esta versión: no hay Shizuku enlazado ni rollback verificado en laboratorio. " +
+                    "No se toca la configuración de ningún dispositivo.",
                 style = MaterialTheme.typography.labelSmall,
                 color = SielzaMuted,
             )
@@ -1378,9 +1433,9 @@ private fun ResolutionLabScreen(
 
         SectionHeader(title = "Hz y FPS", subtitle = "No son lo mismo")
         HudCard {
-            HudInfoLine("Resolución", "${current.widthPx}x${current.heightPx}", SielzaText)
-            HudInfoLine("Densidad DPI", "${current.densityDpi}", SielzaText)
-            HudInfoLine("Hz de pantalla", if (snapshot.refreshRateHz > 0f) String.format("%.0f Hz", snapshot.refreshRateHz) else "No disponible", SielzaPrimary)
+            HudInfoLine("Base del Lab", if (current.isValid) "${current.widthPx}x${current.heightPx} · ${input.baseSource}" else "No disponible", SielzaText)
+            HudInfoLine("Densidad lógica", snapshot.display.logicalDensityDpi.dpiLabel(), SielzaText)
+            HudInfoLine("Hz de pantalla", snapshot.display.activeRefreshRateHz.hzLabel(), SielzaPrimary)
             HudInfoLine("FPS reales del juego", "No medidos (requiere spike técnico)", SielzaMuted)
             Text(
                 "Una pantalla de 120 Hz no significa que el juego llegue a 120 FPS. " +

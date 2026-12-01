@@ -403,3 +403,47 @@ Del género se copió **solo el lenguaje visual** (oscuro, neón, anillo, tarjet
 - La "resolución original física" no se expone sin shell; se muestra estado lógico observado y se etiqueta honestamente.
 - Gate G2 sigue pendiente (1/3 teléfonos físicos).
 
+## Tanda 19 - Detección dinámica por dispositivo (OpenCode)
+
+**Estado:** implementada y verificada (plan registrado antes de tocar código).
+
+**Problema corregido:**
+- Resolution Lab derivaba su base de una instancia única de `DeviceSnapshot` capturada al iniciar y tenía una guardia con modelo/resolución del teléfono de pruebas escritos en código.
+- El usuario exige que cada dispositivo detecte sus propios datos al abrir la app y al pulsar "volver a detectar", sin valores universales ni resoluciones fijas de otro teléfono.
+
+**Cambios previstos:**
+1. `DeviceSnapshot` con hechos de pantalla separados: modo activo (físico), ventana lógica de la app, área de contenido, DPI lógico, Hz activo, modos soportados, fabricante/modelo/Android.
+2. `DeviceDetector` lee cada dato cuando Android lo expone (API 24+, WindowMetrics si existe, `Display.Mode` para modo activo); si no hay dato fiable marca "No disponible", nunca inventa.
+3. Quitar de producción cualquier modelo/resolución fija; los valores del teléfono de pruebas quedan solo en fixtures de tests.
+4. Resolution Lab regenera opciones desde el snapshot actual; botón "Volver a detectar" actualiza snapshot, capacidades y opciones; se descarta la selección anterior.
+5. Tests JVM: bases distintas por dispositivo, mismo factor de escala en reducidas, estirada cambia aspecto, ausencia de datos, píxeles distintos de dp, re-detección.
+6. Docs: `docs/DETECCION_DISPOSITIVO.md` con limitaciones reales de Android por API.
+
+**Restricciones que no cambian:**
+- No aplicar cambios de resolución/densidad sin Shizuku + rollback verificado en laboratorio.
+- No tocar el teléfono físico de pruebas.
+- Sin root/exploits/spoofing.
+
+**Implementado:**
+- `core/detection/DeviceDisplayFacts.kt`: modelo puro con modo activo, ventana de app, área de contenido, densidad lógica, Hz, modos soportados y panel nativo (null si no es verificable).
+- `core/detection/DeviceDetector.kt`: lectura independiente por API; `Display.Mode` para modo/modos activos, `WindowMetrics` + insets desde API 30 para ventana/contenido; datos faltantes quedan `null`.
+- `core/detection/DisplayFactsMapper.kt`: base del Lab elegida en tiempo de ejecución (modo activo → ventana lógica → No disponible), sin valores fijos.
+- `DeviceSnapshot`: sustituye los campos únicos `displayWidthPx/displayHeightPx/displayDensityDpi` por `display: DeviceDisplayFacts`.
+- `MainActivity`: `snapshot` mutable; detección al abrir, al reanudar (`onResume`) y con botón **Volver a detectar**; se recalculan capacidades, plan, tier, perfiles, recomendaciones y opciones del Lab, y se descarta la selección anterior.
+- `ResolutionLabScreen`: muestra A/B/C/D por separado, origen de la base, fabricante/modelo/Android, píxeles vs dpi, estirada como cambio de aspecto bloqueada, factor de escala y bloqueo sin Shizuku/rollback.
+- Eliminadas guardias y textos con modelo/resolución del teléfono de pruebas en código de producción. Los valores concretos solo existen en fixtures de test.
+- `docs/DETECCION_DISPOSITIVO.md`: límites por API y definiciones.
+
+**Tests (JVM, ejecutados):**
+- `DisplayFactsMapperTest`: 7 tests.
+- `ResolutionCalculatorTest`: 17 tests.
+- Suite total: **74 tests, 0 fallos** (`./gradlew testDebugUnitTest`).
+
+**Build:** `:app:compileDebugKotlin` y `assembleDebug` en verde.
+
+**Pendientes / sin cambios:**
+- La aplicación real de resolución/densidad sigue deshabilitada: sin Shizuku enlazado y sin rollback verificado en laboratorio.
+- No se modificó la pantalla del dispositivo físico de pruebas.
+- La referencia visual adjunta no pudo inspeccionarse en esta sesión; se mantuvo la identidad HUD existente.
+- Smoke de UI no ejecutado en el cierre: el teléfono físico no quedó conectado por ADB y el único dispositivo visible (BlueStacks, Android 9) sigue con `pm`/`wm`/`input` en `error: closed`. No se tocó ninguna configuración de pantalla.
+

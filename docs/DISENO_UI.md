@@ -97,6 +97,15 @@ Objetivo: que Sielza se vea futurista y cuidado sin sacrificar rendimiento en ga
 - **Estirada:** solo estudio experimental, bloqueada, con advertencia de deformación/corte y sin promesa de ventaja competitiva.
 - **BlueStacks:** guía informativa manual; Sielza no controla Windows/BlueStacks.
 
+## Detección dinámica en Lab (Tanda 19)
+
+- **Sin defaults ajenos:** ninguna resolución de otro dispositivo aparece como valor de producción; los números concretos solo están en tests.
+- **Bloque “Pantalla detectada”:** muestra por separado A · modo activo, B · ventana de la app, C · área de contenido, D · panel nativo; densidad lógica, Hz activos y modos compatibles con “No disponible” cuando corresponda.
+- **Origen visible:** la tarjeta indica si la base del Laboratorio viene del modo activo o de la ventana lógica, para no presentar una como la otra.
+- **Volver a detectar:** botón en la cabecera del Lab; al pulsarse se refrescan snapshot, capacidades, plan, tier, perfiles, recomendaciones y opciones, y se descarta la selección anterior. También se detecta al reanudar la app.
+- **Opciones dinámicas:** reducidas con el mismo factor para ancho y alto; estirada etiquetada como cambio de relación de aspecto y bloqueada, con advertencia de deformación/corte y sin promesa de ventaja.
+- **Seguridad:** bloqueo “No disponible / bloqueado” mientras no haya Shizuku enlazado y rollback verificado; no se aplica ningún cambio real.
+
 ## Estado de implementación (Tanda 16)
 
 La UI descrita aquí ya está implementada en Compose:

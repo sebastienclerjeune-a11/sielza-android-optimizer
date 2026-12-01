@@ -58,19 +58,24 @@ data class ResolutionOption(
     /** Advertencia visible obligatoria; vacío si no aplica. */
     val warning: String = "",
     val sameAspectRatio: Boolean = true,
+    /** Factor usado en reducidas. null en el resto de modos. */
+    val scaleFactor: Float? = null,
 ) {
     val isSelectable: Boolean get() = compatibility != ResolutionCompatibility.BLOCKED
 }
 
 data class ResolutionLabInput(
+    /** Base usada para generar opciones. Nunca un valor fijo de otro dispositivo. */
     val current: DisplayState,
-    /** Valores físicos/originales si se conocen; null si Android no los expone. */
+    /** Origen real del dato base, para no confundir modo activo con ventana de app. */
+    val baseSource: String = "Estado detectado",
+    /** Valores originales de fábrica si se conocen; null si Android no los expone. */
     val original: DisplayState? = null,
     val supportedRefreshRatesHz: List<Float> = emptyList(),
     val shizukuReady: Boolean = false,
     /** La reversión debe estar verificada en dispositivo de laboratorio antes de habilitar. */
     val rollbackVerifiedOnLab: Boolean = false,
-    /** La app nunca debe aplicar cambios sobre el dispositivo físico de pruebas protegido. */
+    /** Solo puede activarlo un flag explícito de laboratorio; nunca por modelo/resolución fija. */
     val protectedTestDevice: Boolean = false,
 )
 
