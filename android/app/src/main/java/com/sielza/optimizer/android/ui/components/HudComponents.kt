@@ -57,6 +57,7 @@ enum class HudTab(val label: String) {
     INICIO("Inicio"),
     MONITOR("Monitor"),
     JUEGOS("Juegos"),
+    LAB("Lab"),
     HISTORIAL("Historial"),
 }
 
@@ -634,6 +635,18 @@ fun TabIcon(tab: HudTab, tint: Color) {
                     close()
                 }
                 drawPath(path, tint, style = Stroke(width = w, join = StrokeJoin.Round))
+            }
+            HudTab.LAB -> {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(s * 0.16f, s * 0.16f),
+                    size = Size(s * 0.68f, s * 0.68f),
+                    cornerRadius = CornerRadius(s * 0.14f),
+                    style = stroke,
+                )
+                drawLine(tint, Offset(s * 0.5f, s * 0.16f), Offset(s * 0.5f, s * 0.84f), w, cap = StrokeCap.Round)
+                drawLine(tint, Offset(s * 0.16f, s * 0.5f), Offset(s * 0.84f, s * 0.5f), w, cap = StrokeCap.Round)
+                drawCircle(color = tint, radius = s * 0.12f, center = Offset(s * 0.5f, s * 0.5f), style = stroke)
             }
             HudTab.HISTORIAL -> {
                 drawArc(

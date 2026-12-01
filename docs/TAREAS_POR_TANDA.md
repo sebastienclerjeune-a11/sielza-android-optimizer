@@ -364,3 +364,42 @@ Del género se copió **solo el lenguaje visual** (oscuro, neón, anillo, tarjet
 - La pestaña Juegos se validó con Free Fire **simulado en un build de prueba** (3 modos, píldoras, riesgos y cambios renderizan sin crash); después se reinstaló el APK real y quedó en estado vacío. Falta la prueba con el juego realmente instalado: BlueStacks (Pie64) quedó con 0 servicios binder tras reiniciar y no acepta `pm`/`wm`/`input`.
 - La app sigue **sin aplicar cambios** al sistema: solo mide y registra.
 - Gate G2 sigue en 1 de 3 teléfonos físicos.
+
+## Tanda 18 - Resolution Lab + BlueStacks + investigación root temporal (OpenCode)
+
+**Estado:** implementado (arquitectura + UI + tests + docs). **Aplicación real de resolución/densidad deshabilitada por seguridad** hasta verificar rollback en laboratorio y tener Shizuku real.
+
+**Objetivo:**
+- Añadir una sección real **Resolution Lab** con arquitectura de resolución/densidad, compatibilidad, preview y rollback.
+- Añadir sección informativa **BlueStacks / PC** (guía manual, sin control remoto).
+- Añadir distinción clara **Resolución / DPI / Hz / FPS real**.
+- Documentar investigación de **root temporal** sin integrar exploits.
+
+**Reglas de seguridad aplicadas:**
+- No se modificó resolución/densidad del dispositivo físico de pruebas (I16 Pro Max 360x780@160). El input marca `protectedTestDevice=true` en ese caso y el gate bloquea.
+- No root, no exploits, no CVE, no suplantación de modelo, no modificación del juego.
+- Aplicación real bloqueada: `shizukuReady=false`, `rollbackVerifiedOnLab=false`. El botón de aplicar es no-op y la UI muestra el motivo.
+- Rollback modelado como transacción persistente (`ResolutionTransactionStore`, SharedPreferences) independiente de Compose; evaluación al iniciar vía `ResolutionTransactionLogic.evaluateOnResume`.
+
+**Implementado:**
+- Dominio puro: `domain/resolution/ResolutionModels.kt`, `ResolutionCalculator.kt`, `ResolutionTransactionLogic.kt`.
+- Persistencia: `core/resolution/ResolutionTransactionCodec.kt`, `ResolutionTransactionStore.kt`.
+- UI: nueva pestaña **Lab** en `HudComponents` + `ResolutionLabScreen` en `MainActivity`.
+- Modos: Original, Reducida (misma relación), Estirada (experimental, bloqueada, con advertencias), DPI.
+- Secciones: estado actual, relación de aspecto, densidad, refresco, preview, gate de seguridad, Hz vs FPS, guía BlueStacks.
+- Investigación: `docs/ROOT_TEMPORAL_RESEARCH.md` con clasificación VERIFICADO / NO VERIFICADO / INCOMPATIBLE / RIESGOSO / NO IMPLEMENTABLE BAJO LAS REGLAS ACTUALES.
+
+**Tests (JVM, ejecutados):**
+- `ResolutionCalculatorTest`: 12 tests.
+- `ResolutionTransactionTest`: 8 tests (incluye codec round-trip y rollback requerido por timeout).
+- Suite total: **62 tests, 0 fallos** (`./gradlew testDebugUnitTest`).
+
+**Build:**
+- `:app:compileDebugKotlin` y `assembleDebug` en verde.
+
+**Limitaciones / pendientes:**
+- No se probó aplicación real de `wm size`/`wm density`: no hay Shizuku real ni rollback verificado en laboratorio. Por regla, la función queda deshabilitada.
+- No se probó en emulador desechable en esta sesión (BlueStacks con servicios binder caídos; no se tocó el dispositivo físico).
+- La "resolución original física" no se expone sin shell; se muestra estado lógico observado y se etiqueta honestamente.
+- Gate G2 sigue pendiente (1/3 teléfonos físicos).
+

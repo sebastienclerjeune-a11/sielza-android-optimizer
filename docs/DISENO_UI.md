@@ -88,13 +88,22 @@ Objetivo: que Sielza se vea futurista y cuidado sin sacrificar rendimiento en ga
 - Crear mockup antes de tocar la UI real.
 - Probar animaciones en un dispositivo de 4 GB o menos.
 
+## Resolution Lab (Tanda 18)
+
+- **Ubicación:** pestaña `Lab` en la barra inferior (5 pestañas).
+- **Estética:** misma identidad Gaming Premium (HudCard, cyan/violeta, chips de estado, tipografía clara).
+- **Bloques:** estado actual, relación de aspecto, densidad, refresco; selector de modo (Original/Reducida/Estirada/DPI); opciones con compatibilidad; preview; gate de seguridad; Hz vs FPS; guía BlueStacks.
+- **Seguridad visible:** dispositivo de pruebas protegido, Shizuku requerido, rollback verificado requerido, sin aplicación real hasta cumplir gates.
+- **Estirada:** solo estudio experimental, bloqueada, con advertencia de deformación/corte y sin promesa de ventaja competitiva.
+- **BlueStacks:** guía informativa manual; Sielza no controla Windows/BlueStacks.
+
 ## Estado de implementación (Tanda 16)
 
 La UI descrita aquí ya está implementada en Compose:
 
 - Fondo HUD con gradiente y rejilla (`HudBackground`).
 - Paleta cyan/violeta sobre fondo oscuro (`Theme.kt`).
-- Navegación por pestañas: Inicio · Monitor · Juegos · Historial.
+- Navegación por pestañas: Inicio · Monitor · Juegos · Lab · Historial (Lab agregado en Tanda 18).
 - Anillo grande de RAM y tarjetas de métricas.
 - Tarjetas de acción, chips de estado e historial.
 - Movimiento reducido aplicado al fondo y al anillo.

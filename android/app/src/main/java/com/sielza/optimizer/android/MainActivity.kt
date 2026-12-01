@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import com.sielza.optimizer.android.core.profiles.PerformanceProfile
 import com.sielza.optimizer.android.core.profiles.ProfileCatalog
 import com.sielza.optimizer.android.core.profiles.ProfileMode as CoreProfileMode
 import com.sielza.optimizer.android.core.rollback.ChangeRecord
+import com.sielza.optimizer.android.core.resolution.ResolutionTransactionStore
 import com.sielza.optimizer.android.core.rollback.RollbackStore
 import com.sielza.optimizer.android.domain.Availability
 import com.sielza.optimizer.android.domain.Capability
@@ -72,6 +74,17 @@ import com.sielza.optimizer.android.domain.ProfileMode
 import com.sielza.optimizer.android.domain.ProfilePlanner
 import com.sielza.optimizer.android.domain.ProfileSuggestion
 import com.sielza.optimizer.android.domain.TierDecision
+import com.sielza.optimizer.android.domain.resolution.DisplayState
+import com.sielza.optimizer.android.domain.resolution.ResolutionCalculator
+import com.sielza.optimizer.android.domain.resolution.ResolutionCompatibility
+import com.sielza.optimizer.android.domain.resolution.ResolutionLabInput
+import com.sielza.optimizer.android.domain.resolution.ResolutionMode
+import com.sielza.optimizer.android.domain.resolution.ResolutionOption
+import com.sielza.optimizer.android.domain.resolution.ResolutionRisk
+import com.sielza.optimizer.android.domain.resolution.ResolutionTransaction
+import com.sielza.optimizer.android.domain.resolution.ResolutionTransactionLogic
+import com.sielza.optimizer.android.domain.resolution.ResolutionTransactionStatus
+import com.sielza.optimizer.android.domain.resolution.formatAspectRatio
 import com.sielza.optimizer.android.ui.components.GradientButton
 import com.sielza.optimizer.android.ui.components.HeroRing
 import com.sielza.optimizer.android.ui.components.HudBackground
@@ -114,6 +127,7 @@ class MainActivity : ComponentActivity() {
 
         val snapshot = DeviceDetector(this).detect()
         val rollbackStore = RollbackStore(this)
+        val resolutionTxStore = ResolutionTransactionStore(this)
         val healthMonitor = HealthMonitor(this)
         val notificationManager = getSystemService(NotificationManager::class.java)
         val notificationPolicyAccess = notificationManager?.isNotificationPolicyAccessGranted == true
@@ -129,6 +143,7 @@ class MainActivity : ComponentActivity() {
                         snapshot = snapshot,
                         profiles = profiles,
                         rollbackStore = rollbackStore,
+                        resolutionTxStore = resolutionTxStore,
                         healthMonitor = healthMonitor,
                         notificationPolicyAccess = notificationPolicyAccess,
                     )
@@ -143,6 +158,7 @@ private fun SielzaApp(
     snapshot: DeviceSnapshot,
     profiles: List<PerformanceProfile>,
     rollbackStore: RollbackStore,
+    resolutionTxStore: ResolutionTransactionStore,
     healthMonitor: HealthMonitor,
     notificationPolicyAccess: Boolean,
 ) {
@@ -152,6 +168,16 @@ private fun SielzaApp(
     var sessionStart by remember { mutableStateOf<HealthSnapshot?>(null) }
     var comparison by remember { mutableStateOf<List<MetricDelta>>(emptyList()) }
     var showAbout by remember { mutableStateOf(false) }
+    var resolutionTx by remember { mutableStateOf(resolutionTxStore.load()) }
+
+    LaunchedEffect(Unit) {
+        val loaded = resolutionTxStore.load()
+        val evaluated = ResolutionTransactionLogic.evaluateOnResume(loaded, System.currentTimeMillis())
+        if (evaluated != null && evaluated != loaded) {
+            resolutionTxStore.save(evaluated)
+        }
+        resolutionTx = evaluated
+    }
 
     val capabilityInput = remember(snapshot, health, notificationPolicyAccess) {
         CapabilityMapper.map(
@@ -248,6 +274,14 @@ private fun SielzaApp(
                         recommendations = gameRecommendations,
                         profiles = profiles,
                         onRegisterProfile = onRegisterProfile,
+                    )
+                    HudTab.LAB -> ResolutionLabScreen(
+                        snapshot = snapshot,
+                        tx = resolutionTx,
+                        onTxChange = { updated ->
+                            if (updated == null) resolutionTxStore.clear() else resolutionTxStore.save(updated)
+                            resolutionTx = updated
+                        },
                     )
                     HudTab.HISTORIAL -> HistoryScreen(
                         history = history,
@@ -1072,6 +1106,327 @@ private fun HistoryScreen(
         }
         Spacer(modifier = Modifier.height(6.dp))
     }
+}
+
+@Composable
+private fun ResolutionLabScreen(
+    snapshot: DeviceSnapshot,
+    tx: ResolutionTransaction?,
+    onTxChange: (ResolutionTransaction?) -> Unit,
+) {
+    val current = DisplayState(
+        widthPx = snapshot.displayWidthPx,
+        heightPx = snapshot.displayHeightPx,
+        densityDpi = snapshot.displayDensityDpi,
+        refreshRateHz = snapshot.refreshRateHz,
+    )
+    val protectedDevice = snapshot.model == "I16_Pro_Max" &&
+        snapshot.displayWidthPx == 360 &&
+        snapshot.displayHeightPx == 780 &&
+        snapshot.displayDensityDpi == 160
+
+    val input = ResolutionLabInput(
+        current = current,
+        original = null, // Android no expone original físico por esta vía sin shell
+        supportedRefreshRatesHz = snapshot.refreshRatesHz,
+        shizukuReady = false,
+        rollbackVerifiedOnLab = false,
+        protectedTestDevice = protectedDevice,
+    )
+    val options = remember(input) { ResolutionCalculator.buildOptions(input) }
+    var selectedMode by remember { mutableStateOf(ResolutionMode.REDUCED) }
+    val modeOptions = options.filter { it.mode == selectedMode }
+    var selectedOptionId by remember(selectedMode, options) {
+        mutableStateOf(modeOptions.firstOrNull()?.id)
+    }
+    val selectedOption = options.firstOrNull { it.id == selectedOptionId } ?: modeOptions.firstOrNull()
+    val gate = ResolutionCalculator.applyGate(input, selectedOption)
+    val evaluatedTx = ResolutionTransactionLogic.evaluateOnResume(tx, System.currentTimeMillis())
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SectionHeader(
+            title = "Resolution Lab",
+            subtitle = "Consulta capacidades · cambios reales bloqueados hasta verificar rollback",
+        )
+
+        if (protectedDevice) {
+            HudCard(borderColor = SielzaWarning.copy(alpha = 0.45f)) {
+                Text(
+                    "Dispositivo de pruebas protegido",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = SielzaWarning,
+                )
+                Text(
+                    "Este equipo tiene una configuración especial de 360x780 @160 dpi. " +
+                        "Sielza no aplicará cambios de resolución/densidad aquí. Prueba en un emulador desechable o laboratorio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SielzaMuted,
+                )
+            }
+        }
+
+        if (evaluatedTx != null) {
+            val txColor = when (evaluatedTx.status) {
+                ResolutionTransactionStatus.CONFIRMED, ResolutionTransactionStatus.RESTORED -> SielzaSuccess
+                ResolutionTransactionStatus.PENDING_CONFIRMATION -> SielzaWarning
+                ResolutionTransactionStatus.ROLLBACK_REQUIRED, ResolutionTransactionStatus.FAILED -> SielzaDanger
+            }
+            HudCard(borderColor = txColor.copy(alpha = 0.45f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Transacción de resolución",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = txColor,
+                    )
+                    StatusChip(
+                        text = when (evaluatedTx.status) {
+                            ResolutionTransactionStatus.PENDING_CONFIRMATION -> "Pendiente"
+                            ResolutionTransactionStatus.CONFIRMED -> "Confirmada"
+                            ResolutionTransactionStatus.RESTORED -> "Restaurada"
+                            ResolutionTransactionStatus.FAILED -> "Fallida"
+                            ResolutionTransactionStatus.ROLLBACK_REQUIRED -> "Rollback"
+                        },
+                        status = when (evaluatedTx.status) {
+                            ResolutionTransactionStatus.CONFIRMED, ResolutionTransactionStatus.RESTORED -> StatusState.AVAILABLE
+                            ResolutionTransactionStatus.PENDING_CONFIRMATION -> StatusState.EXPERIMENTAL
+                            ResolutionTransactionStatus.ROLLBACK_REQUIRED, ResolutionTransactionStatus.FAILED -> StatusState.BLOCKED
+                        },
+                    )
+                }
+                HudInfoLine("Original", evaluatedTx.original.label(), SielzaText)
+                HudInfoLine("Objetivo", evaluatedTx.target.label(), SielzaText)
+                Text(evaluatedTx.reason, style = MaterialTheme.typography.labelSmall, color = SielzaMuted)
+                if (evaluatedTx.status == ResolutionTransactionStatus.ROLLBACK_REQUIRED) {
+                    Text(
+                        "La restauración automática real requiere un ejecutor verificado (Shizuku/ADB). " +
+                            "Hasta entonces, no se inicia otra transacción.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SielzaDanger,
+                    )
+                }
+                if (evaluatedTx.status == ResolutionTransactionStatus.PENDING_CONFIRMATION) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        GradientButton(
+                            text = "Confirmar pantalla OK",
+                            onClick = { onTxChange(ResolutionTransactionLogic.confirm(evaluatedTx)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlineHudButton(
+                            text = "Marcar restaurada",
+                            onClick = { onTxChange(ResolutionTransactionLogic.markRestored(evaluatedTx)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+
+        HudCard {
+            Text("Estado actual", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SielzaText)
+            HudInfoLine("Resolución lógica", "${current.widthPx} x ${current.heightPx}", SielzaPrimary)
+            HudInfoLine("Relación de aspecto", formatAspectRatio(current.widthPx, current.heightPx), SielzaText)
+            HudInfoLine("Densidad DPI", "${current.densityDpi} dpi", SielzaText)
+            HudInfoLine(
+                "Refresco activo",
+                if (snapshot.refreshRateHz > 0f) String.format("%.0f Hz", snapshot.refreshRateHz) else "No disponible",
+                SielzaText,
+            )
+            HudInfoLine(
+                "Modos de refresco",
+                if (snapshot.refreshRatesHz.isEmpty()) "No disponible"
+                else snapshot.refreshRatesHz.joinToString(" / ") { String.format("%.0f", it) } + " Hz",
+                SielzaMuted,
+            )
+            Text(
+                "Resolución original física: no expuesta por esta vía sin shell. Se muestra el estado lógico actual.",
+                style = MaterialTheme.typography.labelSmall,
+                color = SielzaMuted,
+            )
+        }
+
+        SectionHeader(title = "Modos", subtitle = "Selecciona un modo para ver opciones compatibles")
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                ResolutionMode.ORIGINAL to "Original",
+                ResolutionMode.REDUCED to "Reducida",
+                ResolutionMode.STRETCHED to "Estirada",
+                ResolutionMode.DPI to "DPI",
+            ).forEach { (mode, label) ->
+                ModePill(
+                    text = label,
+                    selected = selectedMode == mode,
+                    onClick = { selectedMode = mode },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        HudCard {
+            Text(
+                when (selectedMode) {
+                    ResolutionMode.ORIGINAL -> "Restaurar / estado base"
+                    ResolutionMode.REDUCED -> "Resolución reducida (misma relación)"
+                    ResolutionMode.STRETCHED -> "Pantalla estirada (experimental, bloqueado)"
+                    ResolutionMode.DPI -> "Densidad DPI"
+                },
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = SielzaPrimary,
+            )
+            if (selectedMode == ResolutionMode.STRETCHED) {
+                Text(
+                    "Modo de estudio para Free Fire. Puede deformar, recortar o alterar la interfaz. " +
+                        "No promete ventaja competitiva ni mejora garantizada. No modifica archivos del juego. " +
+                        "Bloqueado por política/seguridad hasta revisión y rollback verificado.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SielzaWarning,
+                )
+            }
+            modeOptions.forEach { option ->
+                val selected = option.id == selectedOptionId
+                val accent = when (option.compatibility) {
+                    ResolutionCompatibility.COMPATIBLE -> SielzaSuccess
+                    ResolutionCompatibility.EXPERIMENTAL -> SielzaWarning
+                    ResolutionCompatibility.BLOCKED -> SielzaDanger
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) SielzaPrimary.copy(alpha = 0.08f) else Color.Transparent)
+                        .border(1.dp, if (selected) SielzaPrimary.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.06f), RoundedCornerShape(12.dp))
+                        .clickable { selectedOptionId = option.id }
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(option.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = SielzaText, modifier = Modifier.weight(1f))
+                        StatusChip(
+                            text = when (option.compatibility) {
+                                ResolutionCompatibility.COMPATIBLE -> "Compatible"
+                                ResolutionCompatibility.EXPERIMENTAL -> "Experimental"
+                                ResolutionCompatibility.BLOCKED -> "Bloqueado"
+                            },
+                            status = when (option.compatibility) {
+                                ResolutionCompatibility.COMPATIBLE -> StatusState.AVAILABLE
+                                ResolutionCompatibility.EXPERIMENTAL -> StatusState.EXPERIMENTAL
+                                ResolutionCompatibility.BLOCKED -> StatusState.BLOCKED
+                            },
+                        )
+                    }
+                    Text(option.expectedEffect, style = MaterialTheme.typography.labelSmall, color = SielzaMuted)
+                    if (option.warning.isNotBlank()) {
+                        Text(option.warning, style = MaterialTheme.typography.labelSmall, color = accent)
+                    }
+                }
+            }
+        }
+
+        selectedOption?.let { option ->
+            HudCard(borderColor = SielzaSecondary.copy(alpha = 0.3f)) {
+                Text("Vista previa / evaluación", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SielzaText)
+                HudInfoLine("Modo", modeLabel(option.mode), SielzaText)
+                HudInfoLine("Resolución", "${option.widthPx} x ${option.heightPx}", SielzaPrimary)
+                HudInfoLine("Densidad", "${option.densityDpi} dpi", SielzaText)
+                HudInfoLine("Aspecto", formatAspectRatio(option.widthPx, option.heightPx), SielzaText)
+                HudInfoLine("Misma relación", if (option.sameAspectRatio) "Sí" else "No", if (option.sameAspectRatio) SielzaSuccess else SielzaWarning)
+                HudInfoLine("Riesgo", option.risk.name, when (option.risk) { ResolutionRisk.BAJO -> SielzaSuccess; ResolutionRisk.MEDIO -> SielzaWarning; ResolutionRisk.ALTO -> SielzaDanger })
+                Text(option.reason, style = MaterialTheme.typography.labelSmall, color = SielzaMuted)
+                if (option.warning.isNotBlank()) {
+                    Text(option.warning, style = MaterialTheme.typography.labelSmall, color = SielzaWarning)
+                }
+            }
+        }
+
+        HudCard(borderColor = if (gate.canApply) SielzaSuccess.copy(alpha = 0.4f) else SielzaDanger.copy(alpha = 0.35f)) {
+            Text("Aplicación segura", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SielzaText)
+            Text(gate.reason, style = MaterialTheme.typography.bodySmall, color = if (gate.canApply) SielzaSuccess else SielzaMuted)
+            Text(
+                "Reglas: consultar estado actual, guardar original, crear transacción, rollback independiente de UI, " +
+                    "confirmación explícita por Shizuku, restauración automática si no se confirma, registro de fecha/valores.",
+                style = MaterialTheme.typography.labelSmall,
+                color = SielzaMuted,
+            )
+            GradientButton(
+                text = "Aplicar (deshabilitado por seguridad)",
+                onClick = { /* No aplicar: gate/rollback no verificados */ },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlineHudButton(
+                text = "Restaurar configuración original",
+                onClick = { /* No aplicar sin executor verificado */ },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                "Ningún cambio se aplica en esta versión. El dispositivo físico de pruebas está protegido.",
+                style = MaterialTheme.typography.labelSmall,
+                color = SielzaMuted,
+            )
+        }
+
+        SectionHeader(title = "Hz y FPS", subtitle = "No son lo mismo")
+        HudCard {
+            HudInfoLine("Resolución", "${current.widthPx}x${current.heightPx}", SielzaText)
+            HudInfoLine("Densidad DPI", "${current.densityDpi}", SielzaText)
+            HudInfoLine("Hz de pantalla", if (snapshot.refreshRateHz > 0f) String.format("%.0f Hz", snapshot.refreshRateHz) else "No disponible", SielzaPrimary)
+            HudInfoLine("FPS reales del juego", "No medidos (requiere spike técnico)", SielzaMuted)
+            Text(
+                "Una pantalla de 120 Hz no significa que el juego llegue a 120 FPS. " +
+                    "Sielza no promete 120/144 FPS ni modifica el identificador del modelo para desbloquear opciones del juego.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SielzaMuted,
+            )
+        }
+
+        SectionHeader(title = "BlueStacks (PC)", subtitle = "Guía informativa, no control remoto")
+        HudCard(borderColor = SielzaSecondary.copy(alpha = 0.3f)) {
+            Text(
+                "Sielza es una app Android nativa. No controla Windows ni BlueStacks directamente.",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = SielzaWarning,
+            )
+            BlueStacksGuideItem("Resolución", "En BlueStacks: Configuración > Pantalla. Elige una resolución que tu monitor y GPU soporten.")
+            BlueStacksGuideItem("Relación de aspecto", "Mantén la relación nativa o la del juego. Estirar puede deformar la imagen.")
+            BlueStacksGuideItem("DPI / tamaño", "Ajusta DPI en Android/BlueStacks solo si la UI queda pequeña o grande; no cambia FPS del juego.")
+            BlueStacksGuideItem("Hz vs FPS", "Los Hz son del monitor; los FPS los genera el juego/PC. No son lo mismo.")
+            BlueStacksGuideItem("Compatibilidad", "Si bajas resolución en PC, puede mejorar carga; verifica estabilidad y legibilidad.")
+            Text(
+                "No se implementa DLL, inyección, modificación del ejecutable, manipulación de archivos del juego ni hacks de gráficos.",
+                style = MaterialTheme.typography.labelSmall,
+                color = SielzaMuted,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun BlueStacksGuideItem(title: String, detail: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = SielzaPrimary)
+        Text(detail, style = MaterialTheme.typography.labelSmall, color = SielzaMuted)
+    }
+}
+
+private fun modeLabel(mode: ResolutionMode): String = when (mode) {
+    ResolutionMode.ORIGINAL -> "Original"
+    ResolutionMode.REDUCED -> "Reducida"
+    ResolutionMode.STRETCHED -> "Estirada"
+    ResolutionMode.DPI -> "Densidad DPI"
 }
 
 @Composable
