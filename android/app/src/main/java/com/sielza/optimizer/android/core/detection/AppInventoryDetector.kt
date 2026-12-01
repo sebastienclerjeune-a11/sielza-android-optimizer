@@ -1,11 +1,13 @@
 package com.sielza.optimizer.android.core.detection
 
 import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import com.sielza.optimizer.android.domain.AppInventoryEntry
 import com.sielza.optimizer.android.domain.BloatwareClassifier
 import com.sielza.optimizer.android.domain.VerifiedOptionalLists
@@ -35,6 +37,16 @@ class AppInventoryDetector(private val context: Context) {
     ): AppInventorySnapshot {
         val verified = VerifiedOptionalLists.forDevice(model, firmware)
         val launcher = readDefaultLauncher()
+        val inputMethods = activeInputMethods.ifEmpty {
+            readEnabledComponents(Settings.Secure.ENABLED_INPUT_METHODS)
+        }
+        val accessibility = activeAccessibility.ifEmpty {
+            if (secureInt(Settings.Secure.ACCESSIBILITY_ENABLED) == 1) {
+                readEnabledComponents(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            } else {
+                emptySet()
+            }
+        }
         val packages = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 packageManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(0L))
@@ -56,9 +68,9 @@ class AppInventoryDetector(private val context: Context) {
                 packageName = name,
                 isSystem = isSystem,
                 verifiedOptional = verified,
-                activeInputMethods = activeInputMethods,
+                activeInputMethods = inputMethods,
                 defaultLauncher = launcher.second,
-                activeAccessibility = activeAccessibility,
+                activeAccessibility = accessibility,
             ).copy(
                 label = safeLabel(appInfo),
                 versionName = info.versionName?.takeIf { it.isNotBlank() },
@@ -108,6 +120,23 @@ class AppInventoryDetector(private val context: Context) {
             ?: appInfo.packageName.substringAfterLast('.')
     } catch (_: Throwable) {
         appInfo.packageName.substringAfterLast('.')
+    }
+
+    /** Solo lectura de la configuración del propio usuario para proteger teclados/accesibilidad. */
+    private fun readEnabledComponents(key: String): Set<String> = try {
+        Settings.Secure.getString(context.contentResolver, key)
+            ?.split(':')
+            ?.mapNotNull { ComponentName.unflattenFromString(it)?.packageName }
+            ?.toSet()
+            ?: emptySet()
+    } catch (_: Throwable) {
+        emptySet()
+    }
+
+    private fun secureInt(key: String): Int = try {
+        Settings.Secure.getInt(context.contentResolver, key, 0)
+    } catch (_: Throwable) {
+        0
     }
 
     private fun isPackageInstalled(packageName: String): Boolean = try {

@@ -132,6 +132,6 @@ Pendiente real: maqueta por IA de imágenes (el generador falló con “Invalid 
 - **Brevent:** detección, efecto en notificaciones/sincronización, depuración USB/inalámbrica y sitio oficial como texto. Sin comandos internos ni lista peligrosa.
 - **Shizuku:** estado del paquete, catálogo permitido de solo lectura y bloqueos explícitos. Sin campo de texto libre.
 - **Juegos:** tarjeta de preparación previa con 7 pasos, chips "Revisar"/"Informativo", registro local y acceso al permiso de notificaciones. No se toca el juego.
-- **Historial:** matriz de 14 funciones con los estados `Implementada y probada`, `Implementada parcialmente`, `Experimental`, `Bloqueada` y `Pendiente`.
+- **Historial:** matriz de 15 funciones con los estados `Implementada y probada`, `Implementada parcialmente`, `Experimental`, `Bloqueada` y `Pendiente`.
 - **Estilo admitido:** inspiración de dashboard gaming oscuro cian/violeta, gradientes discretos, microbarras y chip de estado; no se copiaron valores de la imagen de referencia ni de otro dispositivo.
 - **Rendimiento:** los chips usan `horizontalScroll` sin animaciones infinitas; `MotionLevel.REDUCED` sigue aplicando movimiento reducido en el fondo y el anillo.

@@ -4,7 +4,7 @@
 
 **Build bajo prueba:** `android/app/build/outputs/apk/debug/app-debug.apk` (APK de depuración, firma de debug, no apto para distribución amplia).
 
-**Auditoría de esta entrega:** 95 tests JVM / 0 fallos; `clean testDebugUnitTest assembleDebug` en verde. SHA-256 de la APK: `5D165B405A08C2C3ADFD9F2DF7D50BD55292346BF8B83F19988690BCBFE7B952`. El manifiesto fusionado no declara `INTERNET` ni `QUERY_ALL_PACKAGES`; AndroidX añade automáticamente `com.sielza.optimizer.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, de nivel `signature`, sin acceso a datos del usuario. No hay `signingConfig` de publicación en `build.gradle.kts`, por lo que no se genera APK firmada para distribución.
+**Auditoría de esta entrega:** 95 tests JVM / 0 fallos; `clean testDebugUnitTest assembleDebug` en verde. SHA-256 de la APK: `58B3D8FDAA7AAC27F45A8BEB18F7A0163477759FB9F180DC3D421A32F3E21468`. El manifiesto fusionado no declara `INTERNET` ni `QUERY_ALL_PACKAGES`; AndroidX añade automáticamente `com.sielza.optimizer.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, de nivel `signature`, sin acceso a datos del usuario. No hay `signingConfig` de publicación en `build.gradle.kts`, por lo que no se genera APK firmada para distribución.
 
 ## 1. Clasificación real de funciones
 
@@ -26,6 +26,7 @@ La clasificación vive en `domain/BetaCatalog.kt` y se muestra en la pestaña **
 | B12 | Historial y rollback local | Implementada y probada | Codificación/decodificación y expiración de transacciones probadas en JVM. No ejecuta cambios reales. |
 | B13 | Monitor de salud | Implementada y probada | Lectura de RAM/batería/temperatura y comparación antes/después probadas en JVM. |
 | B14 | Distribución beta amplia | Pendiente | Requiere firma válida, pruebas por modelo y verificación de reversión en laboratorio. |
+| B15 | Limpieza de temporales permitidos | Pendiente | Solo recomendaciones de almacenamiento; no se borran cachés ni datos sin lista explícita y confirmación. |
 
 ## 2. Protocolo por dispositivo (idéntico para todos)
 

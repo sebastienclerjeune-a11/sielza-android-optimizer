@@ -8,7 +8,7 @@ class BetaCatalogTest {
 
     @Test
     fun todasLasAreasTienenClasificacion() {
-        assertEquals(14, BetaCatalog.features.size)
+        assertEquals(15, BetaCatalog.features.size)
         BetaCatalog.features.forEach { feature ->
             assertTrue(feature.name.isNotBlank())
             assertTrue(feature.status.label.isNotBlank())
@@ -30,5 +30,6 @@ class BetaCatalogTest {
     @Test
     fun distribucionAmpliaQuedaPendiente() {
         assertEquals(BetaStatus.PENDIENTE, BetaCatalog.byId("B14")!!.status)
+        assertEquals(BetaStatus.PENDIENTE, BetaCatalog.byId("B15")!!.status)
     }
 }

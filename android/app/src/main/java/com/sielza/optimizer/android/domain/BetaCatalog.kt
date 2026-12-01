@@ -120,6 +120,13 @@ object BetaCatalog {
             "Requiere firma de publicación válida, pruebas por modelo y verificación de reversión en laboratorio. " +
                 "Esta entrega genera APK de depuración para pruebas internas.",
         ),
+        BetaFeature(
+            "B15",
+            "Limpieza de archivos temporales permitidos",
+            BetaStatus.PENDIENTE,
+            "Solo se ofrecen recomendaciones de almacenamiento. Borrar cachés o directorios puede eliminar datos " +
+                "del usuario o romper apps; se implementaría solo con rutas permitidas, lista explícita y confirmación.",
+        ),
     )
 
     fun byId(id: String): BetaFeature? = features.firstOrNull { it.id == id }
