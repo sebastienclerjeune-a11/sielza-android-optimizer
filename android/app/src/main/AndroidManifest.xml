@@ -1,9 +1,19 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Visibilidad limitada: solo estos paquetes, nunca QUERY_ALL_PACKAGES. -->
+    <!-- Visibilidad limitada: nunca QUERY_ALL_PACKAGES. Las consultas por<intent> permiten
+         identificar el launcher y mostrar un inventario parcial de apps lanzables, solo en el dispositivo. -->
     <queries>
         <package android:name="com.dts.freefireth" />
         <package android:name="com.dts.freefiremax" />
         <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="me.piebridge.brevent" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
     </queries>
 
     <application

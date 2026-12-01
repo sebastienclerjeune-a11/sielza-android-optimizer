@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +61,41 @@ enum class HudTab(val label: String) {
     JUEGOS("Juegos"),
     LAB("Lab"),
     HISTORIAL("Historial"),
+}
+
+/** Subsecciones del Laboratorio. Se navega con chips para no llenar la barra inferior. */
+enum class LabSection(val label: String) {
+    RESOLUCION("Resolución"),
+    DISPLAY("Display"),
+    KERNEL("Kernel"),
+    APPS("Apps"),
+    LIGERO("Ligero"),
+    BREVENT("Brevent"),
+    SHIZUKU("Shizuku"),
+}
+
+/** Selector horizontal ligero; solo muestra estado, no ejecuta operaciones. */
+@Composable
+fun LabSectionSelector(
+    selected: LabSection,
+    onSelect: (LabSection) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LabSection.entries.forEach { section ->
+            ModePill(
+                text = section.label,
+                selected = section == selected,
+                onClick = { onSelect(section) },
+            )
+        }
+    }
 }
 
 /**

@@ -1,8 +1,11 @@
 package com.sielza.optimizer.android
 
 import android.app.NotificationManager
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -10,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,10 +50,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.sielza.optimizer.android.core.detection.AppInventoryDetector
+import com.sielza.optimizer.android.core.detection.AppInventorySnapshot
 import com.sielza.optimizer.android.core.detection.CapabilityMapper
 import com.sielza.optimizer.android.core.detection.DeviceDetector
 import com.sielza.optimizer.android.core.detection.DeviceSnapshot
 import com.sielza.optimizer.android.core.detection.DisplayFactsMapper
+import com.sielza.optimizer.android.core.detection.DisplayModeInfo
+import com.sielza.optimizer.android.core.detection.SystemInfoDetector
+import com.sielza.optimizer.android.core.detection.SystemInfoSnapshot
 import com.sielza.optimizer.android.core.detection.dpiLabel
 import com.sielza.optimizer.android.core.detection.hzLabel
 import com.sielza.optimizer.android.core.detection.label
@@ -62,19 +71,26 @@ import com.sielza.optimizer.android.core.rollback.ChangeRecord
 import com.sielza.optimizer.android.core.resolution.ResolutionTransactionStore
 import com.sielza.optimizer.android.core.rollback.RollbackStore
 import com.sielza.optimizer.android.domain.Availability
+import com.sielza.optimizer.android.domain.BetaCatalog
+import com.sielza.optimizer.android.domain.BetaStatus
 import com.sielza.optimizer.android.domain.Capability
 import com.sielza.optimizer.android.domain.CapabilityEvaluator
 import com.sielza.optimizer.android.domain.CapabilitySet
 import com.sielza.optimizer.android.domain.DeviceTierEvaluator
+import com.sielza.optimizer.android.domain.DisplayBoosterAdvisor
+import com.sielza.optimizer.android.domain.DisplayModeValue
+import com.sielza.optimizer.android.domain.FreeFirePrepAdvisor
 import com.sielza.optimizer.android.domain.GameSettingRecommendation
 import com.sielza.optimizer.android.domain.GameSettingsAdvisor
 import com.sielza.optimizer.android.domain.GaugeTone
 import com.sielza.optimizer.android.domain.HealthComparison
 import com.sielza.optimizer.android.domain.HealthGaugeCalculator
 import com.sielza.optimizer.android.domain.HealthMetrics
+import com.sielza.optimizer.android.domain.LauncherAdvisor
 import com.sielza.optimizer.android.domain.MetricDelta
 import com.sielza.optimizer.android.domain.PerformanceTier
 import com.sielza.optimizer.android.domain.Plan
+import com.sielza.optimizer.android.domain.PrepStep
 import com.sielza.optimizer.android.domain.ProfileMode
 import com.sielza.optimizer.android.domain.ProfilePlanner
 import com.sielza.optimizer.android.domain.ProfileSuggestion
@@ -92,6 +108,8 @@ import com.sielza.optimizer.android.ui.components.HeroRing
 import com.sielza.optimizer.android.ui.components.HudBackground
 import com.sielza.optimizer.android.ui.components.HudBottomBar
 import com.sielza.optimizer.android.ui.components.HudCard
+import com.sielza.optimizer.android.ui.components.LabSection
+import com.sielza.optimizer.android.ui.components.LabSectionSelector
 import com.sielza.optimizer.android.ui.components.HudInfoLine
 import com.sielza.optimizer.android.ui.components.HudTab
 import com.sielza.optimizer.android.ui.components.MiniMetric
@@ -112,12 +130,19 @@ import com.sielza.optimizer.android.ui.theme.SielzaSuccess
 import com.sielza.optimizer.android.ui.theme.SielzaText
 import com.sielza.optimizer.android.ui.theme.SielzaWarning
 import com.sielza.optimizer.android.ui.theme.SielzaTheme
+import com.sielza.optimizer.android.ui.screens.AppManagerScreen
+import com.sielza.optimizer.android.ui.screens.BreventManagerScreen
+import com.sielza.optimizer.android.ui.screens.DisplayBoosterScreen
+import com.sielza.optimizer.android.ui.screens.KernelLabScreen
+import com.sielza.optimizer.android.ui.screens.LauncherLightScreen
+import com.sielza.optimizer.android.ui.screens.ShizukuCatalogScreen
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
 private const val APP_VERSION = "0.1.0"
+private const val PREP_PROFILE_ID = "FF_PREP"
 
 class MainActivity : ComponentActivity() {
 
@@ -138,11 +163,25 @@ class MainActivity : ComponentActivity() {
 
         val detector = DeviceDetector(this)
         val initialSnapshot = detector.detect()
+        val appDetector = AppInventoryDetector(this)
+        val systemInfoDetector = SystemInfoDetector()
+        val initialInventory = appDetector.detect(initialSnapshot.model, Build.FINGERPRINT)
+        val initialSystemInfo = systemInfoDetector.detect(
+            primaryAbi = initialSnapshot.supportedAbi,
+            supportedAbis = Build.SUPPORTED_ABIS.joinToString(" / "),
+            cpuCores = initialSnapshot.cpuCores,
+        )
         val rollbackStore = RollbackStore(this)
         val resolutionTxStore = ResolutionTransactionStore(this)
         val healthMonitor = HealthMonitor(this)
         val notificationManager = getSystemService(NotificationManager::class.java)
         val notificationPolicyAccess = notificationManager?.isNotificationPolicyAccessGranted == true
+
+        val openDisplaySettings: () -> Unit = { openSystemSettings(Settings.ACTION_DISPLAY_SETTINGS) }
+        val openDefaultApps: () -> Unit = { openSystemSettings(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS) }
+        val openNotificationPolicy: () -> Unit = {
+            openSystemSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+        }
 
         setContent {
             SielzaTheme {
@@ -150,14 +189,30 @@ class MainActivity : ComponentActivity() {
                     SielzaApp(
                         initialSnapshot = initialSnapshot,
                         detector = detector,
+                        appDetector = appDetector,
+                        systemInfoDetector = systemInfoDetector,
+                        initialInventory = initialInventory,
+                        initialSystemInfo = initialSystemInfo,
                         registerResumeDetection = { callback -> onResumeDetection = callback },
                         rollbackStore = rollbackStore,
                         resolutionTxStore = resolutionTxStore,
                         healthMonitor = healthMonitor,
                         notificationPolicyAccess = notificationPolicyAccess,
+                        onOpenDisplaySettings = openDisplaySettings,
+                        onOpenDefaultApps = openDefaultApps,
+                        onOpenNotificationPolicy = openNotificationPolicy,
                     )
                 }
             }
+        }
+    }
+
+    /** Abre exclusivamente ajustes del sistema; nunca ejecuta comandos de shell. */
+    private fun openSystemSettings(action: String) {
+        try {
+            startActivity(Intent(action))
+        } catch (_: Throwable) {
+            // El fabricante puede no exponer esta pantalla: la guía textual sigue disponible.
         }
     }
 }
@@ -166,14 +221,24 @@ class MainActivity : ComponentActivity() {
 private fun SielzaApp(
     initialSnapshot: DeviceSnapshot,
     detector: DeviceDetector,
+    appDetector: AppInventoryDetector,
+    systemInfoDetector: SystemInfoDetector,
+    initialInventory: AppInventorySnapshot,
+    initialSystemInfo: SystemInfoSnapshot,
     registerResumeDetection: ((() -> Unit)?) -> Unit,
     rollbackStore: RollbackStore,
     resolutionTxStore: ResolutionTransactionStore,
     healthMonitor: HealthMonitor,
     notificationPolicyAccess: Boolean,
+    onOpenDisplaySettings: () -> Unit,
+    onOpenDefaultApps: () -> Unit,
+    onOpenNotificationPolicy: () -> Unit,
 ) {
     var tab by remember { mutableStateOf(HudTab.INICIO) }
+    var labSection by remember { mutableStateOf(LabSection.RESOLUCION) }
     var snapshot by remember { mutableStateOf(initialSnapshot) }
+    var inventory by remember { mutableStateOf(initialInventory) }
+    var systemInfo by remember { mutableStateOf(initialSystemInfo) }
     var detectedAt by remember { mutableStateOf(System.currentTimeMillis()) }
     var history by remember { mutableStateOf(rollbackStore.history()) }
     var health by remember { mutableStateOf(healthMonitor.snapshot()) }
@@ -183,7 +248,15 @@ private fun SielzaApp(
     var resolutionTx by remember { mutableStateOf(resolutionTxStore.load()) }
 
     val redetect: () -> Unit = {
-        snapshot = detector.detect()
+        val fresh = detector.detect()
+        snapshot = fresh
+        health = healthMonitor.snapshot()
+        inventory = appDetector.detect(fresh.model, Build.FINGERPRINT)
+        systemInfo = systemInfoDetector.detect(
+            primaryAbi = fresh.supportedAbi,
+            supportedAbis = Build.SUPPORTED_ABIS.joinToString(" / "),
+            cpuCores = fresh.cpuCores,
+        )
         detectedAt = System.currentTimeMillis()
     }
 
@@ -223,6 +296,38 @@ private fun SielzaApp(
     val gameRecommendations = remember(tierDecision) {
         GameSettingsAdvisor.forTier(tierDecision.tier)
     }
+    val displayReport = remember(snapshot.display, snapshot.powerSaveMode) {
+        DisplayBoosterAdvisor.build(
+            activeHz = snapshot.display.activeRefreshRateHz,
+            modes = snapshot.display.supportedModes.map { mode ->
+                DisplayModeValue(
+                    widthPx = mode.widthPx ?: 0,
+                    heightPx = mode.heightPx ?: 0,
+                    hz = mode.refreshRateHz,
+                )
+            },
+            powerSave = snapshot.powerSaveMode,
+        )
+    }
+    val launcherAdvice = remember(inventory, snapshot) {
+        LauncherAdvisor.build(
+            launcherLabel = inventory.launcherLabel,
+            totalMemoryMb = snapshot.totalMemoryMb,
+            availableMemoryMb = snapshot.availableMemoryMb,
+        )
+    }
+    val prepSteps: List<PrepStep> = remember(snapshot, health, notificationPolicyAccess) {
+        FreeFirePrepAdvisor.build(
+            gameDetected = snapshot.freeFireInstalled || snapshot.freeFireMaxInstalled,
+            thermalLabel = health.thermalLabel,
+            availableMemoryMb = health.availableMemoryMb,
+            totalMemoryMb = health.totalMemoryMb,
+            powerSave = health.batteryPercent != null && snapshot.powerSaveMode,
+            notificationPolicyAccess = notificationPolicyAccess,
+            activeHzKnown = snapshot.display.activeRefreshRateHz != null,
+        )
+    }
+    val prepRecords = history.count { it.profileId == PREP_PROFILE_ID }
 
     val onRefresh: () -> Unit = { health = healthMonitor.snapshot() }
     val onStartMeasure: () -> Unit = {
@@ -252,6 +357,20 @@ private fun SielzaApp(
                 appliedActions = profile.changes,
                 reversible = profile.reversible,
                 status = "REGISTRADO - SIN CAMBIOS REALES AÚN",
+            ),
+        )
+        history = rollbackStore.history()
+    }
+    val onLogPrep: () -> Unit = {
+        rollbackStore.save(
+            ChangeRecord(
+                id = UUID.randomUUID().toString(),
+                profileId = PREP_PROFILE_ID,
+                title = "Preparación previa revisada (sin cambios reales)",
+                timestamp = nowStamp(),
+                appliedActions = prepSteps.map { "${it.id}: ${it.title}" },
+                reversible = true,
+                status = "REGISTRO LOCAL - SIN CAMBIOS REALES",
             ),
         )
         history = rollbackStore.history()
@@ -301,18 +420,51 @@ private fun SielzaApp(
                         snapshot = snapshot,
                         recommendations = gameRecommendations,
                         profiles = profiles,
+                        prepSteps = prepSteps,
+                        prepRecords = prepRecords,
                         onRegisterProfile = onRegisterProfile,
+                        onLogPrep = onLogPrep,
+                        onOpenNotificationPolicy = onOpenNotificationPolicy,
                     )
-                    HudTab.LAB -> ResolutionLabScreen(
-                        snapshot = snapshot,
-                        detectedAt = detectedAt,
-                        tx = resolutionTx,
-                        onTxChange = { updated ->
-                            if (updated == null) resolutionTxStore.clear() else resolutionTxStore.save(updated)
-                            resolutionTx = updated
-                        },
-                        onRedetect = redetect,
-                    )
+                    HudTab.LAB -> Column(modifier = Modifier.fillMaxSize()) {
+                        LabSectionSelector(selected = labSection, onSelect = { labSection = it })
+                        when (labSection) {
+                            LabSection.RESOLUCION -> ResolutionLabScreen(
+                                snapshot = snapshot,
+                                detectedAt = detectedAt,
+                                tx = resolutionTx,
+                                onTxChange = { updated ->
+                                    if (updated == null) resolutionTxStore.clear() else resolutionTxStore.save(updated)
+                                    resolutionTx = updated
+                                },
+                                onRedetect = redetect,
+                            )
+                            LabSection.DISPLAY -> DisplayBoosterScreen(
+                                snapshot = snapshot,
+                                report = displayReport,
+                                onRedetect = redetect,
+                                onOpenSettings = onOpenDisplaySettings,
+                            )
+                            LabSection.KERNEL -> KernelLabScreen(
+                                snapshot = snapshot,
+                                health = health,
+                                systemInfo = systemInfo,
+                                onRedetect = redetect,
+                            )
+                            LabSection.APPS -> AppManagerScreen(
+                                snapshot = snapshot,
+                                inventory = inventory,
+                                onRedetect = redetect,
+                            )
+                            LabSection.LIGERO -> LauncherLightScreen(
+                                inventory = inventory,
+                                advice = launcherAdvice,
+                                onOpenDefaultApps = onOpenDefaultApps,
+                            )
+                            LabSection.BREVENT -> BreventManagerScreen(snapshot = snapshot)
+                            LabSection.SHIZUKU -> ShizukuCatalogScreen(snapshot = snapshot)
+                        }
+                    }
                     HudTab.HISTORIAL -> HistoryScreen(
                         history = history,
                         onRestore = onRestore,
@@ -887,7 +1039,11 @@ private fun GamesScreen(
     snapshot: DeviceSnapshot,
     recommendations: List<GameSettingRecommendation>,
     profiles: List<PerformanceProfile>,
+    prepSteps: List<PrepStep>,
+    prepRecords: Int,
     onRegisterProfile: (PerformanceProfile) -> Unit,
+    onLogPrep: () -> Unit,
+    onOpenNotificationPolicy: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -962,6 +1118,56 @@ private fun GamesScreen(
                     )
                 }
             }
+        }
+
+        SectionHeader(
+            title = "Preparación previa al juego",
+            subtitle = "Acciones externas y autorizadas · no se toca el juego",
+        )
+        HudCard(borderColor = SielzaSecondary.copy(alpha = 0.3f)) {
+            Text(
+                text = "Revisa estos pasos antes de abrir Free Fire. Sielza no modifica APK, partidas, " +
+                    "sensibilidad, macros, mira ni anti-cheat, y no suplanta el modelo del teléfono.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SielzaMuted,
+            )
+            prepSteps.forEach { step ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "${step.id} · ${step.title}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = SielzaPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatusChip(
+                            text = if (step.requiresUserAction) "Revisar" else "Informativo",
+                            status = if (step.requiresUserAction) StatusState.EXPERIMENTAL else StatusState.AVAILABLE,
+                        )
+                    }
+                    Text(step.detail, style = MaterialTheme.typography.bodySmall, color = SielzaText)
+                }
+            }
+            GradientButton(
+                text = "Registrar revisión de preparación",
+                onClick = onLogPrep,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlineHudButton(
+                text = "Permiso de notificaciones",
+                onClick = onOpenNotificationPolicy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = "Registros locales de preparación: $prepRecords. Solo se guarda qué pasos revisaste, sin datos personales.",
+                style = MaterialTheme.typography.labelSmall,
+                color = SielzaMuted,
+            )
         }
 
         Text(
@@ -1134,8 +1340,39 @@ private fun HistoryScreen(
                 color = SielzaMuted,
             )
         }
+        SectionHeader(
+            title = "Estado real de la beta",
+            subtitle = "Clasificación por función · sin funciones simuladas como terminadas",
+        )
+        BetaCatalog.features.forEach { feature ->
+            HudCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = feature.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = SielzaText,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusChip(feature.status.label, betaStatusState(feature.status))
+                }
+                Text(feature.detail, style = MaterialTheme.typography.labelSmall, color = SielzaMuted)
+            }
+        }
         Spacer(modifier = Modifier.height(6.dp))
     }
+}
+
+private fun betaStatusState(status: BetaStatus): StatusState = when (status) {
+    BetaStatus.IMPLEMENTADA_PROBADA -> StatusState.AVAILABLE
+    BetaStatus.IMPLEMENTADA_PARCIAL -> StatusState.EXPERIMENTAL
+    BetaStatus.EXPERIMENTAL -> StatusState.EXPERIMENTAL
+    BetaStatus.BLOQUEADA -> StatusState.BLOCKED
+    BetaStatus.PENDIENTE -> StatusState.UNKNOWN
 }
 
 @Composable
@@ -1146,7 +1383,11 @@ private fun ResolutionLabScreen(
     onTxChange: (ResolutionTransaction?) -> Unit,
     onRedetect: () -> Unit,
 ) {
-    val input = DisplayFactsMapper.toLabInput(snapshot.display)
+    val baseOptions = remember(snapshot.display) { DisplayFactsMapper.baseOptions(snapshot.display) }
+    var selectedBaseId by remember(snapshot.display) { mutableStateOf<String?>(null) }
+    val input = remember(snapshot.display, selectedBaseId) {
+        DisplayFactsMapper.toLabInput(snapshot.display, selectedBaseId)
+    }
     val current = input.current
     val options = remember(input) { ResolutionCalculator.buildOptions(input) }
     // Si cambia el dispositivo o la configuración, se descarta la selección anterior.
@@ -1188,6 +1429,33 @@ private fun ResolutionLabScreen(
                 color = SielzaMuted,
                 modifier = Modifier.weight(1f),
             )
+        }
+
+        HudCard {
+            Text("Base de cálculo detectada", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = SielzaText)
+            Text(
+                "Elige manualmente una configuración detectada en este equipo. Solo cambia las opciones " +
+                    "mostradas por el laboratorio: no modifica la pantalla del teléfono.",
+                style = MaterialTheme.typography.bodySmall,
+                color = SielzaMuted,
+            )
+            if (baseOptions.isEmpty()) {
+                Text("No disponible: Android no expuso bases válidas.", style = MaterialTheme.typography.bodySmall, color = SielzaWarning)
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    baseOptions.forEach { option ->
+                        ModePill(
+                            text = option.label,
+                            selected = (selectedBaseId ?: baseOptions.first().id) == option.id,
+                            onClick = { selectedBaseId = option.id },
+                        )
+                    }
+                }
+                HudInfoLine("Base elegida", input.baseSource, SielzaSecondary)
+            }
         }
 
         HudCard {
