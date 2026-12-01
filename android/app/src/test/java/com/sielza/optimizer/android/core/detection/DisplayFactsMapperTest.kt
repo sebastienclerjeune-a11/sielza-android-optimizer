@@ -116,4 +116,47 @@ class DisplayFactsMapperTest {
         assertEquals(1080, input.current.widthPx)
         assertEquals("No disponible", facts.nativePanel.label())
     }
+
+    @Test
+    fun seleccionManualEligeSoloBasesDetectadasEnElDispositivo() {
+        val facts = DeviceDisplayFacts(
+            activeMode = DisplayModeInfo(1080, 2400, 60f),
+            appWindow = PixelSize(720, 1560),
+            logicalDensityDpi = 480,
+            activeRefreshRateHz = 60f,
+            supportedModes = listOf(DisplayModeInfo(900, 2000, 90f)),
+        )
+        val options = DisplayFactsMapper.baseOptions(facts)
+        assertEquals(3, options.size)
+        assertTrue(options.any { it.id == "active" })
+        assertTrue(options.any { it.id == "window" })
+        assertTrue(options.any { it.id == "mode_0" })
+
+        val selected = DisplayFactsMapper.toLabInput(facts, "window")
+        assertEquals(720, selected.current.widthPx)
+        assertEquals(1560, selected.current.heightPx)
+        assertEquals("Ventana lógica de la app", selected.baseSource)
+
+        val mode = DisplayFactsMapper.toLabInput(facts, "mode_0")
+        assertEquals(900, mode.current.widthPx)
+        assertEquals(2000, mode.current.heightPx)
+    }
+
+    @Test
+    fun seleccionManualInvalidaVuelveALaBaseDetectadaPorDefecto() {
+        val facts = DeviceDisplayFacts(
+            activeMode = DisplayModeInfo(1080, 2400, 60f),
+            logicalDensityDpi = 480,
+        )
+        val input = DisplayFactsMapper.toLabInput(facts, "otro_dispositivo")
+        assertEquals(1080, input.current.widthPx)
+        assertEquals("Modo activo detectado", input.baseSource)
+    }
+
+    @Test
+    fun sinBasesValidasLaSeleccionManualNoInventaValores() {
+        val options = DisplayFactsMapper.baseOptions(DeviceDisplayFacts())
+        assertTrue(options.isEmpty())
+        assertFalse(DisplayFactsMapper.toLabInput(DeviceDisplayFacts(), "active").current.isValid)
+    }
 }

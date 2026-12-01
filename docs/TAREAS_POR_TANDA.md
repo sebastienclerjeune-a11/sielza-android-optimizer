@@ -447,3 +447,30 @@ Del género se copió **solo el lenguaje visual** (oscuro, neón, anillo, tarjet
 - La referencia visual adjunta no pudo inspeccionarse en esta sesión; se mantuvo la identidad HUD existente.
 - Smoke de UI no ejecutado en el cierre: el teléfono físico no quedó conectado por ADB y el único dispositivo visible (BlueStacks, Android 9) sigue con `pm`/`wm`/`input` en `error: closed`. No se tocó ninguna configuración de pantalla.
 
+## Tanda 20 - Beta funcional Gaming Booster (OpenCode)
+
+**Estado:** planificada antes de implementar (regla `AGENTS.md`). Se cierra al terminar.
+
+**Objetivo:**
+- Consolidar una beta honesta para la comunidad sin rehacer la app ni destruir arquitectura/historial/rollback/identidad Sielza.
+- Implementar lo que sea técnicamente viable y seguro; dejar bloqueado y explicado lo que requiera privilegios, root, APIs ocultas o verificación de laboratorio.
+- Clasificar cada función como: Implementada y probada / Implementada parcialmente / Experimental / Bloqueada / Pendiente.
+
+**Funciones previstas en esta tanda:**
+1. Completar detección actual: fabricante/modelo/Android/RAM/CPU/ABI/pantalla/DPI/Hz/termal/almacenamiento con re-detección manual y selección de configuración informativa.
+2. Resolution Lab dinámico existente: pulir estados, selección y restauración segura; sin resoluciones universales ni cambios reales sin rollback verificado.
+3. Display Booster: sección de Hz con modos reales, resoluciones asociadas, ahorro de energía, guía oficial de fabricante y bloqueo de cambios directos no soportados.
+4. Kernel Lab: solo lectura de kernel/ABI/núcleos/térmico/memoria/gobernadores **si Android los expone**; sin escritura en sysfs ni optimizaciones inventadas.
+5. Bloatware Manager: inventario real de paquetes del sistema/usuario con clasificación por riesgo, listas por firmware verificadas (vacías hasta probar modelo), dependencias, confirmación y restauración **bloqueada sin Shizuku/rollback verificado**.
+6. Launcher y modo ligero: identificar launcher predeterminado, recomendaciones por RAM, acceso a ajustes de apps predeterminadas, revisión de segundo plano sin matar procesos.
+7. Brevent Manager: documentación e instalación detectada, guía oficial de `brevent.sh`, catálogo de operaciones seguras y documentadas; sin comandos privados ni cierres indiscriminados.
+8. Free Fire Performance Mode: preparación externa y reversible (DND autorizado, revisión térmica, perfil por RAM/Hz), sin tocar APK/juego/sensibilidad/antitrampas.
+9. Shizuku/ADB: catálogo permitido, sin texto libre, sin ejecución real hasta enlace y rollback verificados.
+10. Optimización general: análisis, almacenamiento, térmico, notificaciones, batería y perfiles por RAM; sin limpiezas irreversibles.
+11. UI Gaming Premium consistente con la identidad existente; no copiar valores de la imagen de referencia (además, el modelo no puede inspeccionar esa imagen en esta sesión).
+12. Beta: plan de pruebas por modelos de la comunidad, APK de depuración, manifiesto/permisos/navegación/detección/rollback/sin Shizuku.
+
+**Reglas que no cambian:** sin root, exploits, INTERNET, analytics, cuentas, datos personales, servicios cloud, cambios irreversibles, FPS prometidos ni modificaciones del juego/dispositivo de pruebas.
+
+**Entregables previstos:** código real, tests JVM, docs (`TAREAS_POR_TANDA`, `ROADMAP`, `DISENO_UI`, `BETA_TEST_PLAN`), `assembleDebug` y ruta exacta del APK.
+

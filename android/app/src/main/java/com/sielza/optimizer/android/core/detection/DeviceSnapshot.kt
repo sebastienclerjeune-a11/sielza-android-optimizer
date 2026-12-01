@@ -14,6 +14,8 @@ data class DeviceSnapshot(
     val lowMemory: Boolean,
     val refreshRatesHz: List<Float>,
     val shizukuPackageInstalled: Boolean,
+    /** Detección de Brevent para la sección informativa; no implica integración ni permisos. */
+    val breventPackageInstalled: Boolean = false,
     val freeFireInstalled: Boolean,
     val freeFireMaxInstalled: Boolean,
     /** Hechos de pantalla separados por tipo. Ninguno se rellena con valores ajenos. */

@@ -43,6 +43,7 @@ class DeviceDetector(private val context: Context) {
                 .distinct()
                 .sorted(),
             shizukuPackageInstalled = isPackageInstalled(SHIZUKU_PACKAGE),
+            breventPackageInstalled = isPackageInstalled(BREVENT_PACKAGE),
             freeFireInstalled = isPackageInstalled(FREE_FIRE_PACKAGE),
             freeFireMaxInstalled = isPackageInstalled(FREE_FIRE_MAX_PACKAGE),
             display = displayFacts,
@@ -194,6 +195,7 @@ class DeviceDetector(private val context: Context) {
 
     private companion object {
         const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+        const val BREVENT_PACKAGE = "me.piebridge.brevent"
         const val FREE_FIRE_PACKAGE = "com.dts.freefireth"
         const val FREE_FIRE_MAX_PACKAGE = "com.dts.freefiremax"
     }
