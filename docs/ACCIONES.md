@@ -106,6 +106,71 @@ Toda acción debe tener:
 
 ---
 
+## Operaciones de solo lectura (Tanda 20)
+
+Estas operaciones no cambian el dispositivo. El espejo en código es `domain/SafeCommandCatalog.kt`.
+
+### S01 - Leer modos de pantalla
+
+- **Estado:** segura, implementada y probada en JVM.
+- **Qué cambia:** nada; usa `Display.getSupportedModes()` cuando Android lo expone.
+- **Por qué ayuda:** distingue Hz activo de modos compatibles y evita promesas falsas.
+- **Permisos:** ninguno especial.
+- **Compatibilidad:** API 23+ según dispositivo; si falla, "No disponible".
+- **Riesgo:** bajo.
+- **Medición:** comparación entre modo activo y modos informados.
+- **Reversión:** no aplica.
+- **Rollback:** no aplica.
+
+### S02 - Leer térmico y RAM
+
+- **Estado:** segura, implementada y probada en JVM.
+- **Qué cambia:** nada; dos lecturas puntuales con `ActivityManager` y `PowerManager`.
+- **Por qué ayuda:** permite medir antes/después sin afectar el juego.
+- **Permisos:** ninguno sensible.
+- **Compatibilidad:** según API del dispositivo.
+- **Riesgo:** bajo.
+- **Medición:** RAM libre, temperatura y estado térmico con tolerancias.
+- **Reversión:** no aplica.
+- **Rollback:** no aplica.
+
+### S03 - Leer inventario visible de apps
+
+- **Estado:** parcial; implementada en Tanda 20, pendiente de prueba por modelo.
+- **Qué cambia:** nada; clasifica los paquetes visibles en A/B/C/D.
+- **Por qué ayuda:** identifica opcionales y protege críticos sin listas universales.
+- **Permisos:** consultas limitadas en el manifiesto; sin `QUERY_ALL_PACKAGES`.
+- **Compatibilidad:** Android 11+ filtra paquetes; se muestra como inventario parcial.
+- **Riesgo:** bajo.
+- **Medición:** contraste con Ajustes > Aplicaciones del dispositivo.
+- **Reversión:** no aplica.
+- **Rollback:** no aplica.
+
+### S04 - Leer gobernador de CPU si es visible
+
+- **Estado:** parcial; implementada en Tanda 20, pendiente de prueba por modelo.
+- **Qué cambia:** nada; lee un archivo de sysfs en modo lectura.
+- **Por qué ayuda:** informa de la configuración real del kernel sin modificarla.
+- **Permisos:** ninguno; si Android bloquea la lectura, "No disponible".
+- **Compatibilidad:** depende del fabricante y SELinux.
+- **Riesgo:** bajo para lectura; alto para cualquier escritura (bloqueada).
+- **Medición:** valor leído, no vacío.
+- **Reversión:** no aplica.
+- **Rollback:** no aplica.
+
+## Operaciones bloqueadas (Tanda 20)
+
+- X01 cambio de resolución/densidad: sin ejecutor verificado ni rollback independiente.
+- X02 cambio de Hz: solo guía de ajustes oficiales.
+- X03 desactivación de paquetes: sin listas verificadas por modelo/firmware.
+- X04 `pm clear`: prohibido, borra datos del usuario.
+- X05 force-stop indiscriminado: rompe llamadas, alarmas, notificaciones y accesibilidad.
+- X06 escritura de gobernadores/frecuencias/voltajes: sin root ni sysfs writers.
+- X07 suplantación de modelo: prohibido.
+- X08 comandos internos de Brevent: no copiados ni ejecutados; no se incluye lista peligrosa.
+
+---
+
 ## Funciones descartadas
 
 - Root temporal universal, exploits.

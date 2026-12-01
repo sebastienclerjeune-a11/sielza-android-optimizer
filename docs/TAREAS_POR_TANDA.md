@@ -449,7 +449,7 @@ Del género se copió **solo el lenguaje visual** (oscuro, neón, anillo, tarjet
 
 ## Tanda 20 - Beta funcional Gaming Booster (OpenCode)
 
-**Estado:** planificada antes de implementar (regla `AGENTS.md`). Se cierra al terminar.
+**Estado:** completada e integrada. Plan registrado antes de implementar (regla `AGENTS.md`); resumen de cierre al final de esta entrada.
 
 **Objetivo:**
 - Consolidar una beta honesta para la comunidad sin rehacer la app ni destruir arquitectura/historial/rollback/identidad Sielza.
@@ -473,4 +473,37 @@ Del género se copió **solo el lenguaje visual** (oscuro, neón, anillo, tarjet
 **Reglas que no cambian:** sin root, exploits, INTERNET, analytics, cuentas, datos personales, servicios cloud, cambios irreversibles, FPS prometidos ni modificaciones del juego/dispositivo de pruebas.
 
 **Entregables previstos:** código real, tests JVM, docs (`TAREAS_POR_TANDA`, `ROADMAP`, `DISENO_UI`, `BETA_TEST_PLAN`), `assembleDebug` y ruta exacta del APK.
+
+### Cierre de Tanda 20
+
+**Commits de implementación:**
+- `9becd1c feat(t20): add read-only tool domain and detectors`
+- `6a45a79 feat(t20): wire safety tool screens and manual display base`
+
+**Archivos tocados (resumen):**
+- Dominio nuevo: `BetaCatalog.kt`, `AppClassification.kt`, `SafeCommandCatalog.kt`, `DisplayBoosterAdvisor.kt`, `ToolAdvisors.kt`.
+- Detección nueva: `SystemInfoDetector.kt`, `AppInventoryDetector.kt`; `DeviceDetector` detecta también Brevent; `DisplayFactsMapper` ofrece bases detectadas y selección manual.
+- UI: `ToolScreens.kt` con Display Booster, Kernel Lab, Bloatware Manager, Launcher/Ligero, Brevent y Shizuku; `HudComponents.kt` añade `LabSectionSelector`; `MainActivity.kt` integra Game Prep y el estado de la beta en Historial.
+- Manifiesto: `<queries>` limitadas para launcher, apps lanzables y Brevent. Sin `INTERNET`, sin `QUERY_ALL_PACKAGES`.
+- Docs: `TAREAS_POR_TANDA.md`, `ROADMAP.md`, `DISENO_UI.md` y `BETA_TEST_PLAN.md`.
+
+**Decisiones:**
+- La barra inferior conserva 5 pestañas (Inicio, Monitor, Juegos, Lab, Historial); las 7 áreas nuevas del Laboratorio se navegan con chips horizontales para no compactar iconos en pantallas de gama baja.
+- "Implementada y probada" se reserva para lógica verificada en JVM; no se afirma compatibilidad universal ni prueba física por modelo.
+- La selección manual de base en Resolution Lab solo cambia cálculos; jamás aplica resolución, DPI ni Hz.
+- Kernel Lab es solo lectura; si el sistema no expone el gobernador se muestra "No disponible".
+- Bloatware Manager tiene listas verificadas vacías: clasifica e informa, pero no desactiva paquetes.
+- Brevent es informativo y opcional; no se copiaron ni ejecutan comandos internos de `brevent.sh`.
+- Shizuku/ADB queda bloqueado: catálogo permitido sin texto libre y sin ejecutor enlazado.
+
+**Pruebas ejecutadas:**
+- `./gradlew.bat testDebugUnitTest`: **95 tests, 0 fallos, 0 errores**.
+- `./gradlew.bat compileDebugKotlin` y `./gradlew.bat assembleDebug`: en verde.
+- Verificación estática: el manifiesto no declara `INTERNET`; la UI de cambios reales sigue bloqueada; la app funciona sin Shizuku.
+
+**Pendientes / límites honestos:**
+- No hay firma de publicación: el APK entregado es de depuración para pruebas internas.
+- No se ejecutó smoke de UI en los modelos de la comunidad; el teléfono físico de pruebas no quedó conectado por ADB y no se modificó su pantalla.
+- Sin rollback verificado en laboratorio: resolución, densidad, Hz y desactivación de paquetes permanecen bloqueados.
+- La clasificación por función y el plan de pruebas están en `docs/BETA_TEST_PLAN.md`; la compatibilidad no se afirma hasta probar cada modelo.
 

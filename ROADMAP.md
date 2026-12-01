@@ -28,7 +28,7 @@
 - [x] Marca/modelo.
 - [x] Versión Android / API level.
 - [x] RAM aproximada.
-- [ ] CPU/GPU info disponible.
+- [x] CPU/ABI y núcleos disponibles cuando Android los expone (Tanda 20); GPU no se inventa.
 - [x] Refresh rates soportados.
 - [x] Paquete Shizuku detectado (solo paquete, aún no enlace real).
 - [x] Paquetes Free Fire / Free Fire Max instalados.
@@ -55,6 +55,17 @@
 - [ ] Mockup por IA de imágenes (bloqueado: el generador devuelve “Invalid credential”).
 - [ ] Música opcional de menú (licencia documentada).
 
+### 1.3c Herramientas de la beta funcional (Tanda 20)
+- [x] Detección con re-detección manual y selección informativa de la base detectada.
+- [x] Display Booster: Hz activo, modos y resoluciones reales, ahorro de energía y guía de ajustes.
+- [x] Kernel Lab: solo lectura de kernel/ABI/núcleos/térmico/memoria/gobernador si Android lo expone.
+- [x] Bloatware Manager: inventario parcial, clasificación y protección de paquetes críticos.
+- [x] Launcher y modo ligero: launcher detectado, recomendaciones por RAM y acceso a ajustes.
+- [x] Brevent Manager: detección, explicación y guía oficial; sin comandos privados.
+- [x] Free Fire Performance Mode: preparación externa y registro local de la revisión.
+- [x] Matriz honesta de estados en Historial y `docs/BETA_TEST_PLAN.md`.
+- [ ] Pruebas por cada modelo de la comunidad; ver `docs/BETA_TEST_PLAN.md`.
+
 ### 1.4 Monitor y rollback
 - [x] RAM usada (monitor nivel 1).
 - [x] Temperatura de batería y estado térmico cuando la API los expone.
@@ -65,17 +76,18 @@
 - [x] Historial de rollback actualiza por id en vez de duplicar registros (Tanda 15).
 
 ### 1.5 Shizuku
-- [ ] Detectar si Shizuku está instalado/activo.
-- [ ] Explicación clara al usuario.
-- [ ] Acciones seguras restringidas.
-- [ ] Fallback sin permisos avanzados.
+- [x] Detectar si el paquete Shizuku está instalado; enlace/permiso real pendiente (Tanda 20).
+- [x] Explicación clara al usuario y catálogo permitido sin texto libre (Tanda 20).
+- [x] Acciones seguras restringidas a lectura; escrituras bloqueadas (Tanda 20).
+- [x] Fallback sin permisos avanzados: la app funciona igual sin Shizuku.
 
 ## Fase 1b - Funciones secundarias
 
 - [ ] Limpieza de caché segura.
 - [ ] Limitar apps en segundo plano.
-- [ ] Desactivar bloatware solo con lista blanca.
-- [ ] Cambiar refresh rate solo entre modos soportados.
+- [x] Inventario visible y clasificación A/B/C/D sin listas universales (Tanda 20).
+- [ ] Desactivar bloatware: bloqueado hasta lista verificada por modelo/firmware y restauración probada.
+- [ ] Cambiar refresh rate: solo se informa y se abre guía oficial; cambio desde Sielza bloqueado.
 - [x] Resolution Lab (arquitectura/UI/tests): modos Original, Reducida (misma relación), Estirada (experimental, bloqueada), DPI; preview, compatibilidad, advertencias, gate de seguridad, transacción de rollback persistente.
 - [ ] Aplicar cambio real de resolución/densidad (bloqueado: requiere Shizuku activo + rollback verificado en laboratorio; sin valores fijos de dispositivo).
 - [ ] Ajustes de animación UI.
@@ -115,3 +127,5 @@ Tanda 17: segunda pasada "game booster" con revisión real de tres IAs en parale
 Tanda 18: se implementó **Resolution Lab** (pestaña Lab) con arquitectura real de dominio/persistencia/UI: modos Original, Reducida (misma relación), Estirada (experimental, bloqueada) y DPI; preview, relación de aspecto, compatibilidad, advertencias, gate de seguridad y transacción de rollback persistente independiente de Compose. Se añadió guía informativa BlueStacks (manual, sin control de PC) y sección que distingue Resolución/DPI/Hz/FPS reales. Se documentó `docs/ROOT_TEMPORAL_RESEARCH.md` clasificando KernelSU/KernelSU LKM/DFRoot/DirtyFrag/CVE-2026-43284/módulos FPS como VERIFICADO/NO VERIFICADO/RIESGOSO/NO IMPLEMENTABLE según corresponda; **no se integró ningún exploit ni root**. Aplicación real de wm size/density queda **deshabilitada** por seguridad: sin Shizuku real y sin rollback verificado en laboratorio. 62 tests JVM, 0 fallos; assembleDebug en verde.
 
 Tanda 19: corrección de detección dinámica por dispositivo. Se eliminaron de producción el modelo/resolución fijos y la guardia del teléfono de pruebas: esos valores solo viven en fixtures de test. `DeviceDisplayFacts` separa modo activo, ventana de la app, área de contenido, densidad lógica, Hz activos, modos soportados y panel nativo (No disponible si Android no lo verifica). `DeviceDetector` lee cada dato por API; `DisplayFactsMapper` elige la base del Lab desde el equipo actual (modo activo → ventana lógica → No disponible). La detección se repite al abrir, al reanudar y con **Volver a detectar**, refrescando capacidades, plan, tier, perfiles, recomendaciones y opciones; se descarta la selección vieja. Reducidas usan el mismo factor para ancho y alto; estirada se marca como cambio de relación de aspecto y bloqueada. Se creó `docs/DETECCION_DISPOSITIVO.md`. 74 tests JVM, 0 fallos; compileDebugKotlin y assembleDebug en verde. Sin cambios reales de resolución/densidad.
+
+Tanda 20: beta funcional y honesta sin rehacer la app. La barra inferior conserva 5 pestañas; el Lab pasa a un hub con selector horizontal de Resolución, Display, Kernel, Apps, Ligero, Brevent y Shizuku. Se añadió selección manual de la base detectada (solo cálculos), preparación previa de Free Fire con registro local, matriz de estados en Historial, catálogo Shizuku sin texto libre y detección de Brevent. Kernel Lab y Bloatware Manager son solo lectura: gobernadores "No disponible" si Android no los expone; listas verificadas vacías y desactivación bloqueada. Sin root, APIs ocultas, INTERNET ni cambios reales de resolución/DPI/Hz/paquetes. 95 tests JVM, 0 fallos; compileDebugKotlin y assembleDebug en verde. Queda APK de depuración para pruebas internas; la distribución amplia sigue pendiente de firma y pruebas por modelo (`docs/BETA_TEST_PLAN.md`).

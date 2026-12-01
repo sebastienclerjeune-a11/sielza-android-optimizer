@@ -120,3 +120,18 @@ La UI descrita aquí ya está implementada en Compose:
 Referencias visuales del usuario: Game Turbo, un booster con modo “SPACE” y GG Space. Se copia el **género visual**, nunca nombre, iconos ni funciones de ventaja competitiva.
 
 Pendiente real: maqueta por IA de imágenes (el generador falló con “Invalid credential”) y una nueva revisión con el usuario sobre el APK instalado.
+
+## Hub de Laboratorio (Tanda 20)
+
+- **Navegación:** se conservan las 5 pestañas inferiores (Inicio · Monitor · Juegos · Lab · Historial). Dentro de Lab, un selector horizontal de chips permite entrar a Resolución, Display, Kernel, Apps, Ligero, Brevent y Shizuku. Así se evitan 8 pestañas compactadas en pantallas de baja gama.
+- **Selector de base:** en Resolución, chips con cada configuración detectada en el equipo. La etiqueta indica origen (modo activo, ventana lógica o modo compatible). Elegir una base cambia solo las opciones calculadas.
+- **Display Booster:** tarjeta de Hz activo/compatibles, líneas de modo con su resolución, estado de ahorro de energía, nota del fabricante, guía de ajustes oficiales y bloqueo visible de cambios de Hz. Nunca muestra "120/144 FPS garantizados".
+- **Kernel Lab:** panel de solo lectura con kernel, ABI, núcleos, térmico, memoria y gobernador; "No disponible" cuando Android no expone el dato. Sin controles de escritura.
+- **Bloatware Manager:** resumen A/B/C/D, inventario parcial con nombre/paquete/versión/fabricante/riesgo/restauración. Tarjeta roja explicando que la desactivación está bloqueada mientras no haya listas verificadas por firmware.
+- **Ligero:** launcher detectado y acceso a apps predeterminadas; recomendaciones por RAM. Ningún botón mata procesos.
+- **Brevent:** detección, efecto en notificaciones/sincronización, depuración USB/inalámbrica y sitio oficial como texto. Sin comandos internos ni lista peligrosa.
+- **Shizuku:** estado del paquete, catálogo permitido de solo lectura y bloqueos explícitos. Sin campo de texto libre.
+- **Juegos:** tarjeta de preparación previa con 7 pasos, chips "Revisar"/"Informativo", registro local y acceso al permiso de notificaciones. No se toca el juego.
+- **Historial:** matriz de 14 funciones con los estados `Implementada y probada`, `Implementada parcialmente`, `Experimental`, `Bloqueada` y `Pendiente`.
+- **Estilo admitido:** inspiración de dashboard gaming oscuro cian/violeta, gradientes discretos, microbarras y chip de estado; no se copiaron valores de la imagen de referencia ni de otro dispositivo.
+- **Rendimiento:** los chips usan `horizontalScroll` sin animaciones infinitas; `MotionLevel.REDUCED` sigue aplicando movimiento reducido en el fondo y el anillo.
